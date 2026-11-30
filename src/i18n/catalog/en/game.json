@@ -1059,7 +1059,10 @@
     },
     "villageFilter": "village:",
     "allVillages": "Show all villages",
-    "hideAutoFarm": "Hide auto-farm reports",
+    "tab": {
+      "manual": "Manual",
+      "autoFarm": "Auto-farm"
+    },
     "autoFarmTag": "auto-farm",
     "markAll": "Mark all as read",
     "deleteRead": "Delete read",

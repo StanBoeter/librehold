@@ -38,6 +38,23 @@ checks the fonts.
 - Green badges = building level (a click highlights the row in the table). A building that is not built has only a click area (a construction site while it is being built). The building table shows only buildings whose requirements are met; when resources are short, the Cost column shows the time until they are gathered.
 - Right sidebar: Production (per hour), Units (troops in the village, "» recruit"), Current parameters. Between the building table and the build plan a Movements heading appears only while something is on the road. It is drawn with the same `CommandsTable` the Overview's Commands and Trading tabs use — the same four columns (type icon, route, units/loot, arrival), a countdown *and* the local clock time of the arrival, and `table-stack` turning the rows into cards on a phone; the type is an icon named by its title, as on the Overview. Each row shows the troops it carries (unit icons + counts) or the exact resources of its haul (resource icons + amounts) plus the merchant count; a haul another player is sending you has its countdown highlighted and is labelled incoming. A shipment between two of your own villages is listed on both ends — the cart goes out on the sender's panel and its arrival on the receiver's — and is not marked incoming, because it is yours. The panel holds **only this village's movements** — another of your villages' marches belongs on that village's panel — and shows at most `MOVEMENTS_PER_PAGE` (8) per page, soonest home first, with Prev/Next and a `1 / N` counter once there is more than one page. Page state is dropped when you switch village, so the counter never points into another village's list. The card is a `SidePanel` (`src/ui/components/SidePanel.tsx`) like Production, Units and Current parameters — same wooden header bar, italic title and − / + button — and that is the only one of them with no `defaultOpen`: its fold is a browser preference (`uiStore.prefs.movementsCollapsed`), so it survives the card unmounting when the last movement lands. The panel is mounted once more, at the bottom of the Market, with `scope="trade"` (see below), where the same toggle folds it.
 
+## Reports
+
+- **Two halves, not one inbox.** The Reports view has two tabs: **Manual** (open by default) and **Auto-farm**. The
+  auto-farm writes a report per raid — up to `FARM_BALANCE.autoFarmMaxPerTick` every `autoFarmIntervalMs` per village,
+  which is 80 an hour from one village — so a single shared inbox was filled by a night of farming and evicted the
+  reports a player actually reads, an attack that landed while they slept among them.
+- **Separate budgets.** Each kind is capped on its own: `COMBAT_BALANCE.maxReports` for manual reports and
+  `COMBAT_BALANCE.maxAutoFarmReports` for the auto-farm's raids (`ReportKeep` in `server/internal/game/reports.go`).
+  Each pool evicts only from itself, so a flood of raids can never cost a manual report. Both stores enforce it: the
+  Postgres prune in `flushRecords` (`server/internal/adapters/postgres/uow_records.go`) splits on `data->>'autoFarm'`,
+  and `MemWorld.AddReport` counts each kind.
+- **Bulk actions follow the tab.** "Mark all as read" and "Delete read" carry a `scope` (`all` / `manual` / `autoFarm`)
+  in the `mark-all-reports-read` and `delete-read-reports` orders, so emptying one tab never touches the other. The
+  older `skipAutoFarm` field is still read, so a replayed action log behaves as it did.
+- **The unread counter skips the auto-farm.** `PlayerState.unreadReports` counts only manual reports, so a night of
+  farming does not light the Reports tab.
+
 ## Map — village menu and sizes
 
 - Clicking a village on the map opens a menu next to the tile (Esc closes it). Own village: resources, population, construction, troops, incoming attacks, Village/Switch/Support/Reports/More… buttons, plus collapsed Quick build and Quick recruit sections. Quick build queues the next level of an available building; Quick recruit orders units from recruitment buildings already built in that village. Both use the same client-side checks and server orders as the village screens. Foreign village: distance and march times, the latest intel (only what the player got by scouting/attacking), the last attack, the threat from that village, our commands on the way, the 3 latest reports (a click opens them) and "all →" (Reports filtered by the village), Attack/Support/Scout/Template A/More… buttons.
