@@ -44,8 +44,11 @@ type BattleResult struct {
 	WallBefore        int             `json:"wallBefore"`
 	WallAfter         int             `json:"wallAfter"`
 	BuildingDamage    *BuildingDamage `json:"buildingDamage,omitempty"`
-	Haul              Resources       `json:"haul"`
-	HaulCapacity      float64         `json:"haulCapacity"`
+	// QueueRefund is set by ResolveAttackArrival when the damage reconciled the defender's build queue. The
+	// battle itself cannot know it: only the village holds the queue.
+	QueueRefund  *Resources `json:"queueRefund,omitempty"`
+	Haul         Resources  `json:"haul"`
+	HaulCapacity float64    `json:"haulCapacity"`
 }
 
 func IsScoutMission(u UnitCounts) bool {

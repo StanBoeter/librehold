@@ -270,6 +270,21 @@ function ReportDetail({ id, onBack }: { id: string; onBack: () => void }) {
           </span>
         </div>
       )}
+      {r.queueRefund && (
+        <div className="panel p-2 flex items-center gap-3 flex-wrap">
+          <span className="font-semibold">{t("reports.queueRefund")}</span>
+          {RESOURCES.map((res) => (
+            <span
+              key={res}
+              className="inline-flex items-center gap-0.5 tabular-nums"
+            >
+              <ResourceIcon r={res} size={14} />
+              {formatNumber(r.queueRefund![res])}
+            </span>
+          ))}
+          <span className="text-muted">{t("reports.queueRefundWhy")}</span>
+        </div>
+      )}
       {!r.haul && r.noHome && (
         <div className="panel p-2">{t("reports.noHome")}</div>
       )}

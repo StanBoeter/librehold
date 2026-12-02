@@ -968,7 +968,9 @@
       "place": "the road at {at}",
       "missed": "your troops found nothing: the army was gone.",
       "scouted": "Scouted army:"
-    }
+    },
+    "queueRefund": "Build queue refund:",
+    "queueRefundWhy": "a queued job was re-priced or dropped after the damage"
   },
   "farm": {
     "status": {

@@ -267,3 +267,259 @@ func TestEnqueueBuildRejectsForeignVillage(t *testing.T) {
 		}
 	}
 }
+
+// Damage from a raid (catapults, rams) lands on the building underneath a queue. The queue is a plan of absolute
+// levels, so a job queued before the damage may no longer describe what the building will be: a build would skip
+// the levels it was meant to pass through (or resurrect a battered building), and a demolition would rebuild what
+// was just knocked down. Damage reconciles the queue: builds are re-priced to the level they now reach, demolitions
+// that the damage has made pointless are dropped and refunded.
+func TestDamageReconcilesBuildQueue(t *testing.T) {
+	// fiveBuilds queues n builds of b on a village whose b is at from.
+	fiveBuilds := func(t *testing.T, b game.BuildingID, from int, n int) (*gametest.MemWorld, *game.Village) {
+		t.Helper()
+		w, v := gametest.NewTestWorld(12345)
+		me := game.PlayerID(v.OwnerID)
+		v.Resources = game.Resources{Wood: 1e9, Clay: 1e9, Iron: 1e9}
+		v.Buildings[b] = from
+		w.Player(me).BuildQueueSlots = n + 1
+		for i := 0; i < n; i++ {
+			mustBuild(t, w, v, b)
+		}
+		return w, v
+	}
+
+	t.Run("a build the damage passed is re-priced to the level it now reaches", func(t *testing.T) {
+		w, v := fiveBuilds(t, game.BWood, 10, 5)
+		paid := v.BuildQueue[0].Cost.Wood
+
+		// Catapults take wood 10 -> 4. The queued builds 11..15 now mean 5..9.
+		game.ApplyBuildingDamage(w, v, game.BWood, 10, 4)
+		want := []int{5, 6, 7, 8, 9}
+		if len(v.BuildQueue) != len(want) {
+			t.Fatalf("queue %+v", v.BuildQueue)
+		}
+		for i, j := range v.BuildQueue {
+			if j.TargetLevel != want[i] {
+				t.Fatalf("job %d targets %d, want %d", i, j.TargetLevel, want[i])
+			}
+		}
+		// The first job now buys a cheaper level, so it is charged the cheaper price.
+		first := v.BuildQueue[0]
+		if first.Cost != game.BuildCost(game.BWood, 5) {
+			t.Fatalf("first job cost %+v, want the level-5 price", first.Cost)
+		}
+		if first.Cost.Wood >= paid {
+			t.Fatalf("cost did not fall: %v -> %v", paid, first.Cost.Wood)
+		}
+	})
+
+	t.Run("a build the damage passed is refunded the difference, not the whole price", func(t *testing.T) {
+		w, v := fiveBuilds(t, game.BWood, 10, 1)
+		v.Resources = game.Resources{Wood: 0, Clay: 0, Iron: 0}
+		before := v.BuildQueue[0].Cost
+
+		game.ApplyBuildingDamage(w, v, game.BWood, 10, 4)
+		after := v.BuildQueue[0].Cost
+		want := game.Resources{
+			Wood: before.Wood - after.Wood,
+			Clay: before.Clay - after.Clay,
+			Iron: before.Iron - after.Iron,
+		}
+		if v.Resources != want {
+			t.Fatalf("refund %+v, want the difference %+v", v.Resources, want)
+		}
+		if after != game.BuildCost(game.BWood, 5) {
+			t.Fatalf("re-priced to %+v", after)
+		}
+	})
+
+	t.Run("a demolition the damage made pointless is dropped and refunded", func(t *testing.T) {
+		w, v := gametest.NewTestWorld(12345)
+		me := game.PlayerID(v.OwnerID)
+		v.Resources = game.Resources{Wood: 1e9, Clay: 1e9, Iron: 1e9}
+		v.Buildings[game.BWood] = 10
+		w.Player(me).BuildQueueSlots = 6
+		for i := 0; i < 5; i++ {
+			if _, err := game.EnqueueDemolish(w, me, v.ID, game.BWood); err != nil {
+				t.Fatal(err)
+			}
+		}
+		v.Resources = game.Resources{Wood: 0, Clay: 0, Iron: 0}
+
+		// Catapults take wood 10 -> 4, so demolishing down to 5 is pointless.
+		refund := game.ApplyBuildingDamage(w, v, game.BWood, 10, 4)
+		if len(v.BuildQueue) != 0 {
+			t.Fatalf("demolitions left in the queue: %+v", v.BuildQueue)
+		}
+		if refund != (game.Resources{}) || v.Resources != (game.Resources{}) {
+			t.Fatalf("a demolition costs nothing, so nothing to refund: %+v", v.Resources)
+		}
+		if v.Buildings[game.BWood] != 4 {
+			t.Fatalf("wood %d", v.Buildings[game.BWood])
+		}
+	})
+
+	t.Run("a demolition still above the damaged level is kept and re-targeted", func(t *testing.T) {
+		w, v := gametest.NewTestWorld(12345)
+		me := game.PlayerID(v.OwnerID)
+		v.Resources = game.Resources{Wood: 1e9, Clay: 1e9, Iron: 1e9}
+		v.Buildings[game.BWood] = 10
+		w.Player(me).BuildQueueSlots = 6
+		for i := 0; i < 5; i++ {
+			if _, err := game.EnqueueDemolish(w, me, v.ID, game.BWood); err != nil {
+				t.Fatal(err)
+			}
+		}
+
+		// Catapults take wood 10 -> 7: the demolitions to 9, 8 and 7 are pointless, 6 and 5 are not.
+		game.ApplyBuildingDamage(w, v, game.BWood, 10, 7)
+		if len(v.BuildQueue) != 2 {
+			t.Fatalf("queue %+v", v.BuildQueue)
+		}
+		if v.BuildQueue[0].TargetLevel != 6 || v.BuildQueue[1].TargetLevel != 5 {
+			t.Fatalf("targets %d, %d", v.BuildQueue[0].TargetLevel, v.BuildQueue[1].TargetLevel)
+		}
+	})
+
+	t.Run("the wall is reconciled through the same path", func(t *testing.T) {
+		w, v := gametest.NewTestWorld(12345)
+		me := game.PlayerID(v.OwnerID)
+		v.Resources = game.Resources{Wood: 1e9, Clay: 1e9, Iron: 1e9}
+		v.Buildings[game.BWall] = 15
+		v.Buildings[game.BBarracks] = 5
+		w.Player(me).BuildQueueSlots = 3
+		mustBuild(t, w, v, game.BWall)
+		mustBuild(t, w, v, game.BWall)
+
+		// 500 rams flatten the wall. The floor holds it at 1, and the two queued builds now mean 2 and 3
+		// rather than 16 and 17 — they no longer skip the levels the rams took.
+		game.ApplyBuildingDamage(w, v, game.BWall, 15, 0)
+		if v.Buildings[game.BWall] != 1 {
+			t.Fatalf("wall %d, want the floor of 1", v.Buildings[game.BWall])
+		}
+		if len(v.BuildQueue) != 2 || v.BuildQueue[0].TargetLevel != 2 || v.BuildQueue[1].TargetLevel != 3 {
+			t.Fatalf("queue %+v", v.BuildQueue)
+		}
+	})
+
+	t.Run("a queue for another building is left alone", func(t *testing.T) {
+		w, v := gametest.NewTestWorld(12345)
+		me := game.PlayerID(v.OwnerID)
+		v.Resources = game.Resources{Wood: 1e9, Clay: 1e9, Iron: 1e9}
+		v.Buildings[game.BWood], v.Buildings[game.BClay] = 10, 10
+		w.Player(me).BuildQueueSlots = 3
+		mustBuild(t, w, v, game.BClay)
+		before := v.BuildQueue[0]
+
+		game.ApplyBuildingDamage(w, v, game.BWood, 10, 4)
+		if len(v.BuildQueue) != 1 || v.BuildQueue[0].TargetLevel != before.TargetLevel || v.BuildQueue[0].Cost != before.Cost {
+			t.Fatalf("the clay job changed: %+v", v.BuildQueue)
+		}
+	})
+}
+
+// No path may leave a building below 1: the town hall already had a floor, and every other building could be
+// battered or conquered to 0 and then below it by a demolition that was already queued.
+func TestBuildingLevelsNeverBelowOne(t *testing.T) {
+	t.Run("catapults stop at 1 for every building", func(t *testing.T) {
+		w, v := gametest.NewTestWorld(12345)
+		for _, b := range game.BuildingOrder {
+			v.Buildings[b] = 5
+		}
+		v.Buildings[game.BMain] = 5
+		for _, b := range game.BuildingOrder {
+			game.ApplyBuildingDamage(w, v, b, 5, 0)
+		}
+		for _, b := range game.BuildingOrder {
+			if v.Buildings[b] < 1 {
+				t.Fatalf("%s at %d", b, v.Buildings[b])
+			}
+		}
+	})
+
+	t.Run("a demolition stops at 1", func(t *testing.T) {
+		w, v := gametest.NewTestWorld(12345)
+		me := game.PlayerID(v.OwnerID)
+		v.Resources = game.Resources{Wood: 1e9, Clay: 1e9, Iron: 1e9}
+		v.Buildings[game.BWood] = 1
+		w.Player(me).BuildQueueSlots = 6
+		if game.CanDemolish(w, v, game.BWood) {
+			t.Fatal("a level-1 building must not be demolishable")
+		}
+	})
+
+	t.Run("a queued demolition cannot take the last level", func(t *testing.T) {
+		w, v := gametest.NewTestWorld(12345)
+		me := game.PlayerID(v.OwnerID)
+		v.Resources = game.Resources{Wood: 1e9, Clay: 1e9, Iron: 1e9}
+		v.Buildings[game.BWood] = 3
+		w.Player(me).BuildQueueSlots = 6
+		// Two demolitions: 3 -> 2 -> 1. A third would go to 0.
+		if _, err := game.EnqueueDemolish(w, me, v.ID, game.BWood); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := game.EnqueueDemolish(w, me, v.ID, game.BWood); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := game.EnqueueDemolish(w, me, v.ID, game.BWood); err == nil {
+			t.Fatal("a third demolition was accepted and would reach 0")
+		}
+	})
+}
+
+// A raid that batters a building with queued builds must tell the defender what came back, and only the defender.
+// The victim is a second human, so the report has someone to reach.
+func TestDamageRefundReachesTheDefenderReport(t *testing.T) {
+	w, v := gametest.NewTestWorld(101)
+	attacker := game.PlayerID(v.OwnerID)
+	// A second human with a village next door, and a queue on its lumber mill.
+	defender := game.PlayerID("h2")
+	gametest.NewHumanPlayer(w, defender)
+	tv := gametest.AddStartVillage(w, defender, v.X+2, v.Y+2)
+	tv.Resources = game.Resources{Wood: 1e9, Clay: 1e9, Iron: 1e9}
+	tv.Buildings[game.BWood] = 6
+	w.Player(defender).BuildQueueSlots = 3
+	mustBuild(t, w, tv, game.BWood)
+	mustBuild(t, w, tv, game.BWood)
+	paid := tv.BuildQueue[0].Cost.Wood + tv.BuildQueue[1].Cost.Wood
+	// Keep the builds queued until after the raid lands, so the damage has something to reconcile.
+	for i := range tv.BuildQueue {
+		tv.BuildQueue[i].CompletesAt += 10 * game.MsPerDay
+	}
+
+	w.Player(attacker).ProtectedUntil = 0
+	w.Player(defender).ProtectedUntil = 0
+	v.Units[game.UAxe], v.Units[game.UCatapult] = 300, 400
+	b, _ := game.ParseBuilding("wood")
+	c, err := game.SendCommand(w, attacker, v.ID, tv.X, tv.Y,
+		game.UnitCounts{game.UAxe: 300, game.UCatapult: 400}, "attack", game.SendOpts{CatapultTarget: &b})
+	if err != nil {
+		t.Fatal(err)
+	}
+	advance(t, w, c.ArrivesAt)
+
+	reps := w.ReportsOf(defender)
+	if len(reps) == 0 {
+		t.Fatal("the defender got no report")
+	}
+	r := reps[0]
+	if r.BuildingDamage == nil || r.BuildingDamage.Building != game.BWood {
+		t.Fatalf("no lumber-mill damage: %+v", r.BuildingDamage)
+	}
+	now := game.Resources{}
+	for _, j := range tv.BuildQueue {
+		now.Wood += j.Cost.Wood
+	}
+	if now.Wood >= paid {
+		t.Fatalf("the queue was not re-priced: %v -> %v", paid, now.Wood)
+	}
+	if r.QueueRefund == nil || r.QueueRefund.Wood != paid-now.Wood {
+		t.Fatalf("defender refund %+v, want %v", r.QueueRefund, paid-now.Wood)
+	}
+	// The attacker is told nothing about the defender's queue.
+	for _, ar := range w.ReportsOf(attacker) {
+		if ar.QueueRefund != nil {
+			t.Fatalf("the attacker's report carries the defender's refund: %+v", ar.QueueRefund)
+		}
+	}
+}

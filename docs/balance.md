@@ -31,7 +31,9 @@ Every value lives in `server/internal/game`; after changing one, run `npm run ge
 | Points | `round(base_pts · 1.2^(L−1))` (total building value) | `BuildingBalance.PointsFactor`, `BasePoints` |
 | Build time | `base · 1.18 · 1.2^max(−13, L−1−14/(L−1)) · 1.05^−townHall / worldSpeed`, min 1 s | `BuildingBalance`, `BaseTimeSec` |
 | Combat | luck ±25%, wall `1.037^L` + `20·L`, losses `(weaker/stronger)^1.5`, wall hp `0.27·L^1.5+0.7`, building hp `0.39·L^1.5+0.8` | `CombatBalance` in `data_units.go` |
-| Conquest | loyalty +1/h, drop 20–35, coin 28k/30k/25k, coins per hetman = villages + hetmans | `ConquestBalance` in `data_conquest.go` |
+| Conquest | loyalty +1/h, drop 20–35, coin 28k/30k/25k, coins per hetman = villages + hetmans; plunder stops at level 1 | `ConquestBalance` in `data_conquest.go`, `MinBuildingLevel` |
+| Cancelling a build | 100 % back while the job waits its turn, 90 % once it is the job being worked on; the refund is the job's own stored cost, never a price re-read from its level | `BuildingBalance.CancelRefundQueued`, `CancelRefundStarted`; `BuildJob.Cost` |
+| Raid damage | catapults and rams stop at level 1. Damage reconciles the build queue: a queued build is re-priced to the level it now reaches and the difference refunded, a demolition the damage made pointless is dropped | `ApplyBuildingDamage` in `queues.go` |
 | Units | stats table, recruitment time `base · 0.9666^(level−1)` | `data_units.go` |
 | World | speeds, map size, queue slots, player start | `data_world.go` |
 | Instant worlds | no coins, hetman 18k/18k/18k, academy holds level+1 hetmans, owned villages lose 50–60 loyalty per hetman, barbarians start at 15 | `InstantWorldConfig` in `instant.go` |

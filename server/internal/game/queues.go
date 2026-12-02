@@ -119,7 +119,7 @@ func EnqueueBuild(w World, actor PlayerID, villageID string, b BuildingID) (*Bui
 	SubtractResources(&v.Resources, check.Cost)
 	v.BuildQueue = append(v.BuildQueue, BuildJob{
 		ID: w.NewID("b"), Building: b, TargetLevel: check.TargetLevel, Kind: "build",
-		StartedAt: w.Now(), CompletesAt: w.Now(),
+		StartedAt: w.Now(), CompletesAt: w.Now(), Cost: check.Cost,
 	})
 	RescheduleBuildQueue(v, w.Now(), w.Config())
 	ScheduleBuildHead(w, v)
@@ -127,13 +127,15 @@ func EnqueueBuild(w World, actor PlayerID, villageID string, b BuildingID) (*Bui
 	return &job, nil
 }
 
+// MinBuildingLevel is the floor of every building. No order, raid or conquest may take one below it: a village
+// with a level-0 farm or wall is state the rest of the rules do not expect.
+const MinBuildingLevel = 1
+
 func CanDemolish(w World, v *Village, b BuildingID) bool {
-	levels := EffectiveBuildingLevels(v)
-	minLevel := 0
-	if b == BMain {
-		minLevel = 1
-	}
-	return levels[b] > minLevel && len(v.BuildQueue) < BuildQueueSlotsFor(w, OwnerOf(w, v))
+	// EffectiveBuildingLevels counts the queued jobs, so a second demolition already aimed at the last level
+	// is refused here rather than completing at 0.
+	return EffectiveBuildingLevels(v)[b] > MinBuildingLevel &&
+		len(v.BuildQueue) < BuildQueueSlotsFor(w, OwnerOf(w, v))
 }
 
 // EnqueueDemolish: half the build time of the level removed, no refund, frees population when done.
@@ -157,7 +159,10 @@ func EnqueueDemolish(w World, actor PlayerID, villageID string, b BuildingID) (*
 	return &job, nil
 }
 
-// CancelBuild refunds 90 % of a started job or 100 % of a waiting one; later jobs of that building drop a level.
+// CancelBuild refunds what the job was charged — 90 % of a started job or 100 % of a waiting one — and drops a
+// level from every later job of that building. The refund comes from the job's stored cost, not from its target
+// level: cancelling another job of the same building shifts that target, and a raid that batters the building
+// re-prices it, so pricing the refund from it would pay back more (or less) than was taken.
 func CancelBuild(w World, actor PlayerID, villageID, jobID string) (Resources, error) {
 	v, err := ownsVillage(w, actor, villageID, "cancel-build")
 	if err != nil {
@@ -177,7 +182,12 @@ func CancelBuild(w World, actor PlayerID, villageID, jobID string) (Resources, e
 	started := index == 0 && job.StartedAt <= w.Now()
 	var refund Resources
 	if job.Kind == "build" {
-		cost := BuildCost(job.Building, job.TargetLevel)
+		// A queue stored before jobs carried their cost has no price to read; its target still stands for
+		// the level it was charged for, since nothing has shifted it yet.
+		cost := job.Cost
+		if cost == (Resources{}) {
+			cost = BuildCost(job.Building, job.TargetLevel)
+		}
 		ratio := BuildingBalance.CancelRefundQueued
 		if started {
 			ratio = BuildingBalance.CancelRefundStarted
@@ -200,6 +210,81 @@ func CancelBuild(w World, actor PlayerID, villageID, jobID string) (Resources, e
 	RescheduleBuildQueue(v, w.Now(), w.Config())
 	ScheduleBuildHead(w, v)
 	return refund, nil
+}
+
+// ApplyBuildingDamage sets a building to the level a raid left it at and reconciles the village's build queue with
+// it. The queue holds absolute target levels, so a job queued before the damage may no longer describe what the
+// building will be: a build would skip the levels it was meant to pass through, or resurrect a battered building,
+// and a demolition would rebuild what was just knocked down. Builds of that building are re-priced to the level
+// they now reach (and the difference refunded), and demolitions the damage has made pointless are dropped.
+// It returns what was refunded.
+//
+// It takes the village, not an actor: damage is done to a village the caller already holds (the defender's), and a
+// barbarian village has no player to own it.
+func ApplyBuildingDamage(w World, v *Village, b BuildingID, from, to int) Resources {
+	Touch(w, v)
+	to = max(MinBuildingLevel, to)
+	if to > from {
+		to = from
+	}
+	v.Buildings[b] = to
+	refund := reconcileBuildQueue(w, v, b)
+	RecomputePoints(v)
+	return refund
+}
+
+// reconcileBuildQueue walks the jobs of one building and makes them describe the building's new level. Builds keep
+// their place in the queue and are re-priced; demolitions that would no longer lower anything are dropped.
+func reconcileBuildQueue(w World, v *Village, b BuildingID) Resources {
+	level := v.Buildings[b]
+	kept := v.BuildQueue[:0]
+	var refund Resources
+	for _, job := range v.BuildQueue {
+		if job.Building != b {
+			kept = append(kept, job)
+			continue
+		}
+		if job.Kind == "demolish" {
+			// A demolition takes one level off; once the building is at the floor, or the level it aimed
+			// at is already gone, there is nothing left for it to do.
+			if level <= MinBuildingLevel || job.TargetLevel >= level {
+				continue
+			}
+			job.TargetLevel = level - 1
+			kept = append(kept, job)
+			level = job.TargetLevel
+			continue
+		}
+		// A build always reaches the next level, so a battered building keeps the same jobs and they
+		// simply mean cheaper levels. The difference is the player's, not the raider's.
+		target := level + 1
+		paid := job.Cost
+		if paid == (Resources{}) {
+			// A job stored before jobs carried their cost was charged the price of the level it aimed
+			// at, so that price stands in for what it paid.
+			paid = BuildCost(b, job.TargetLevel)
+		}
+		job.TargetLevel = target
+		job.Cost = BuildCost(b, target)
+		if job.Cost.Wood < paid.Wood {
+			refund.Wood += paid.Wood - job.Cost.Wood
+		}
+		if job.Cost.Clay < paid.Clay {
+			refund.Clay += paid.Clay - job.Cost.Clay
+		}
+		if job.Cost.Iron < paid.Iron {
+			refund.Iron += paid.Iron - job.Cost.Iron
+		}
+		kept = append(kept, job)
+		level = target
+	}
+	v.BuildQueue = kept
+	v.Resources.Wood += refund.Wood
+	v.Resources.Clay += refund.Clay
+	v.Resources.Iron += refund.Iron
+	RescheduleBuildQueue(v, w.Now(), w.Config())
+	ScheduleBuildHead(w, v)
+	return refund
 }
 
 // ScheduleBuildHead schedules `build:<village>` at the end of the first job, or cancels it for an empty queue.

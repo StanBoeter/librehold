@@ -1002,7 +1002,9 @@
       "place": "droga w {at}",
       "missed": "twoje wojsko nikogo nie zastało: armii już nie było.",
       "scouted": "Zbadana armia:"
-    }
+    },
+    "queueRefund": "Zwrot za kolejkę budowy:",
+    "queueRefundWhy": "zadanie w kolejce zostało przeliczone lub usunięte po zniszczeniach"
   },
   "farm": {
     "status": {

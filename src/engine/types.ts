@@ -108,6 +108,11 @@ export interface BuildJob {
   kind: "build" | "demolish";
   startedAt: number;
   completesAt: number;
+  /**
+   * What the job was charged for. Absent on a demolition, and on a queue stored before the server kept it;
+   * the refund reads this, not targetLevel, because a cancellation or a raid can change that target.
+   */
+  cost?: ResourceSet;
 }
 
 export interface RecruitJob {
@@ -245,6 +250,8 @@ export interface Report {
   wallBefore: number;
   wallAfter: number;
   buildingDamage?: { building: BuildingId; from: number; to: number };
+  /** What the defender got back because the damage re-priced or dropped a queued job. */
+  queueRefund?: ResourceSet;
   haul?: ResourceSet;
   haulCapacity?: number;
   /** A cut-loose army won but took nothing: it had no home to carry it to. */
