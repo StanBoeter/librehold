@@ -31,6 +31,7 @@ func BalanceExport() map[string]any {
 	return map[string]any{
 		"BUILDINGS":            buildings,
 		"BUILDING_ORDER":       BuildingOrder,
+		"MIN_BUILDING_LEVEL":   MinBuildingLevel,
 		"BUILDING_BALANCE":     BuildingBalance,
 		"RESOURCE_BALANCE":     ResourceBalance,
 		"BONUS_BALANCE":        BonusBalance,

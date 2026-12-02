@@ -495,6 +495,7 @@
       0.5
     ]
   },
+  "MIN_BUILDING_LEVEL": 1,
   "QUESTS": [
     {
       "id": "wood1",

@@ -3,6 +3,7 @@ import {
   BUILDINGS as buildings,
   BUILDING_BALANCE as buildingBalance,
   BUILDING_ORDER as buildingOrder,
+  MIN_BUILDING_LEVEL as minBuildingLevel,
   RESOURCE_BALANCE as resourceBalance,
 } from "./balance.json";
 import { BUILDING_IDS, type BuildingId } from "../engine/types";
@@ -36,6 +37,9 @@ export const BUILDINGS = Object.fromEntries(
 
 /** Display order in the buildings table. */
 export const BUILDING_ORDER = buildingOrder as readonly BuildingId[];
+
+/** The floor of every building: no raid, demolition or conquest takes one below it. */
+export const MIN_BUILDING_LEVEL = minBuildingLevel;
 
 export const BUILDING_BALANCE = buildingBalance;
 export const RESOURCE_BALANCE = resourceBalance;

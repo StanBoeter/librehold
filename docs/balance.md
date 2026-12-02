@@ -33,6 +33,7 @@ Every value lives in `server/internal/game`; after changing one, run `npm run ge
 | Combat | luck ±25%, wall `1.037^L` + `20·L`, losses `(weaker/stronger)^1.5`, wall hp `0.27·L^1.5+0.7`, building hp `0.39·L^1.5+0.8` | `CombatBalance` in `data_units.go` |
 | Conquest | loyalty +1/h, drop 20–35, coin 28k/30k/25k, coins per hetman = villages + hetmans; plunder stops at level 1 | `ConquestBalance` in `data_conquest.go`, `MinBuildingLevel` |
 | Cancelling a build | 100 % back while the job waits its turn, 90 % once it is the job being worked on; the refund is the job's own stored cost, never a price re-read from its level | `BuildingBalance.CancelRefundQueued`, `CancelRefundStarted`; `BuildJob.Cost` |
+| Building levels | no building goes below 1: a raid, a demolition or a conquest all stop at the floor, and a cancellation cannot shift a queued job past it. The report, the intel and the auto-farm flags name the level the village is left at | `MinBuildingLevel` in `queues.go`, exported to the browser as `MIN_BUILDING_LEVEL` |
 | Raid damage | catapults and rams stop at level 1. Damage reconciles the build queue: a queued build is re-priced to the level it now reaches and the difference refunded, a demolition the damage made pointless is dropped | `ApplyBuildingDamage` in `queues.go` |
 | Units | stats table, recruitment time `base · 0.9666^(level−1)` | `data_units.go` |
 | World | speeds, map size, queue slots, player start | `data_world.go` |

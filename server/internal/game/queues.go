@@ -199,11 +199,19 @@ func CancelBuild(w World, actor PlayerID, villageID, jobID string) (Resources, e
 	if job.Kind == "build" {
 		delta = -1
 	}
-	for i := index; i < len(v.BuildQueue); i++ {
-		if v.BuildQueue[i].Building == job.Building {
-			v.BuildQueue[i].TargetLevel += delta
+	// A shift that would take a later job below the floor has nothing left to do: the demolition it aims at
+	// would no longer lower anything, so it goes the way a pointless demolition goes after a raid.
+	kept := v.BuildQueue[:0]
+	for i, j := range v.BuildQueue {
+		if j.Building == job.Building && i >= index {
+			j.TargetLevel += delta
+			if j.TargetLevel < MinBuildingLevel {
+				continue
+			}
 		}
+		kept = append(kept, j)
 	}
+	v.BuildQueue = kept
 	v.Resources.Wood += refund.Wood
 	v.Resources.Clay += refund.Clay
 	v.Resources.Iron += refund.Iron

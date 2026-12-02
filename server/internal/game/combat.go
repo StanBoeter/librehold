@@ -260,7 +260,7 @@ func ResolveBattle(in BattleInput) BattleResult {
 	if res.Outcome == "attackerWon" {
 		if rams := res.AttackerSurvivors[URam]; rams > 0 && wall > 0 {
 			power := float64(rams) * researchFactor(in.Attacker.Research, URam) * (1 + in.Luck)
-			res.WallAfter = BatterLevels(wall, power, WallHp, 0)
+			res.WallAfter = BatterLevels(wall, power, WallHp, MinBuildingLevel)
 		}
 		if cats := res.AttackerSurvivors[UCatapult]; cats > 0 {
 			minOf := func(b BuildingID) int {
@@ -287,7 +287,9 @@ func ResolveBattle(in BattleInput) BattleResult {
 			if target != nil {
 				from := in.Defender.Buildings[*target]
 				power := float64(cats) * researchFactor(in.Attacker.Research, UCatapult) * (1 + in.Luck) * CombatBalance.CatapultFactor
-				if to := BatterLevels(from, power, BuildingHp, minOf(*target)); to != from {
+				// The floor is applied here, not where the damage is written, so the report, the intel
+				// and the auto-farm flags all name the level the village is actually left at.
+				if to := max(MinBuildingLevel, BatterLevels(from, power, BuildingHp, minOf(*target))); to != from {
 					res.BuildingDamage = &BuildingDamage{Building: *target, From: from, To: to}
 				}
 			}

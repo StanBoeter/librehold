@@ -54,7 +54,7 @@
     "statusInvalid": "Unknown world status",
     "locale": "Unknown language",
     "noJob": "That job no longer exists",
-    "cannotDemolish": "{building} can't be demolished (level 0 or the queue is full)",
+    "cannotDemolish": "{building} can't be demolished (already at level 1 or the queue is full)",
     "noTemplate": "That template doesn't exist",
     "templateInvalid": "A template needs a name (up to {maxName} characters) and at most {maxSteps} steps",
     "groupName": "Group name: 1–{max} characters",

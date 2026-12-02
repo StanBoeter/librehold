@@ -171,7 +171,7 @@
       "buildingDamage": {
         "building": "market",
         "from": 8,
-        "to": 0
+        "to": 1
       },
       "haul": {
         "wood": 2366,
@@ -385,7 +385,7 @@
       "buildingDamage": {
         "building": "smithy",
         "from": 19,
-        "to": 0
+        "to": 1
       },
       "haul": {
         "wood": 17983,
@@ -973,7 +973,7 @@
       },
       "defenderSurvivors": {},
       "wallBefore": 1,
-      "wallAfter": 0,
+      "wallAfter": 1,
       "buildingDamage": {
         "building": "storage",
         "from": 20,
@@ -1235,7 +1235,7 @@
       "defenderLosses": {},
       "defenderSurvivors": {},
       "wallBefore": 9,
-      "wallAfter": 0,
+      "wallAfter": 1,
       "haul": {
         "wood": 1308,
         "clay": 698,
@@ -1636,7 +1636,7 @@
       },
       "defenderSurvivors": {},
       "wallBefore": 18,
-      "wallAfter": 0,
+      "wallAfter": 1,
       "haul": {
         "wood": 10024,
         "clay": 33557,
@@ -3252,7 +3252,7 @@
       "buildingDamage": {
         "building": "hide",
         "from": 8,
-        "to": 0
+        "to": 1
       },
       "haul": {
         "wood": 12596,
@@ -3821,7 +3821,7 @@
       "kind": "battle",
       "outcome": "attackerWon",
       "attackPower": 182818.6215448096,
-      "defensePower": 131352.9174388629,
+      "defensePower": 131352.91743886293,
       "luck": -0.0006214071763679385,
       "morale": 0.7520062854280695,
       "attackerLosses": {
@@ -3855,11 +3855,6 @@
       "defenderSurvivors": {},
       "wallBefore": 9,
       "wallAfter": 8,
-      "buildingDamage": {
-        "building": "smithy",
-        "from": 1,
-        "to": 0
-      },
       "haul": {
         "wood": 30454,
         "clay": 532,
@@ -5039,7 +5034,7 @@
       },
       "defenderSurvivors": {},
       "wallBefore": 16,
-      "wallAfter": 0,
+      "wallAfter": 1,
       "haul": {
         "wood": 41980,
         "clay": 3600,

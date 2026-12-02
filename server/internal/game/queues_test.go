@@ -523,3 +523,104 @@ func TestDamageRefundReachesTheDefenderReport(t *testing.T) {
 		}
 	}
 }
+
+// The floor is 1 for every building, and everything a player reads has to agree with it: a report, the intel and
+// the auto-farm flags must not name a level the village never reaches.
+func TestTheFloorIsWhatPlayersAreTold(t *testing.T) {
+	t.Run("a report names the level the village is left at", func(t *testing.T) {
+		w, v := gametest.NewTestWorld(101)
+		attacker := game.PlayerID(v.OwnerID)
+		defender := game.PlayerID("h2")
+		gametest.NewHumanPlayer(w, defender)
+		tv := gametest.AddStartVillage(w, defender, v.X+2, v.Y+2)
+		tv.Buildings[game.BWood] = 6
+		w.Player(attacker).ProtectedUntil = 0
+		w.Player(defender).ProtectedUntil = 0
+		v.Units[game.UAxe], v.Units[game.UCatapult] = 300, 2000
+		b, _ := game.ParseBuilding("wood")
+		c, err := game.SendCommand(w, attacker, v.ID, tv.X, tv.Y,
+			game.UnitCounts{game.UAxe: 300, game.UCatapult: 2000}, "attack", game.SendOpts{CatapultTarget: &b})
+		if err != nil {
+			t.Fatal(err)
+		}
+		advance(t, w, c.ArrivesAt)
+
+		if tv.Buildings[game.BWood] != game.MinBuildingLevel {
+			t.Fatalf("lumber mill at %d, want the floor", tv.Buildings[game.BWood])
+		}
+		for _, r := range w.ReportsOf(defender) {
+			if r.BuildingDamage != nil && r.BuildingDamage.To != tv.Buildings[game.BWood] {
+				t.Fatalf("the report says the lumber mill was left at %d, the village has %d",
+					r.BuildingDamage.To, tv.Buildings[game.BWood])
+			}
+		}
+	})
+
+	t.Run("rams leave the wall at the floor the report names", func(t *testing.T) {
+		w, v := gametest.NewTestWorld(101)
+		attacker := game.PlayerID(v.OwnerID)
+		defender := game.PlayerID("h2")
+		gametest.NewHumanPlayer(w, defender)
+		tv := gametest.AddStartVillage(w, defender, v.X+2, v.Y+2)
+		tv.Buildings[game.BWall] = 20
+		w.Player(attacker).ProtectedUntil = 0
+		w.Player(defender).ProtectedUntil = 0
+		v.Units[game.UAxe], v.Units[game.URam] = 500, 500
+		c, err := game.SendCommand(w, attacker, v.ID, tv.X, tv.Y,
+			game.UnitCounts{game.UAxe: 500, game.URam: 500}, "attack", game.SendOpts{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		advance(t, w, c.ArrivesAt)
+
+		if tv.Buildings[game.BWall] != game.MinBuildingLevel {
+			t.Fatalf("wall at %d, want the floor", tv.Buildings[game.BWall])
+		}
+		for _, r := range w.ReportsOf(defender) {
+			if r.WallAfter != tv.Buildings[game.BWall] {
+				t.Fatalf("the report says the wall was left at %d, the village has %d",
+					r.WallAfter, tv.Buildings[game.BWall])
+			}
+		}
+	})
+}
+
+// The floor has to hold for every building, including the ones a village starts without: the wall starts at 0 and
+// a raid must not be the reason it ends up there again.
+func TestTheFloorHoldsForTheWall(t *testing.T) {
+	w, v := gametest.NewTestWorld(12345)
+	v.Buildings[game.BWall] = 20
+	game.ApplyBuildingDamage(w, v, game.BWall, 20, 0)
+	if v.Buildings[game.BWall] != game.MinBuildingLevel {
+		t.Fatalf("wall %d, want %d", v.Buildings[game.BWall], game.MinBuildingLevel)
+	}
+}
+
+// Cancelling a build shifts the later jobs of that building down a level. That shift must not be a way around the
+// floor: a demolition queued behind a build could otherwise be rewritten to aim at 0.
+func TestCancellingABuildCannotShiftADemolitionBelowTheFloor(t *testing.T) {
+	w, v := gametest.NewTestWorld(12345)
+	me := game.PlayerID(v.OwnerID)
+	v.Resources = game.Resources{Wood: 1e9, Clay: 1e9, Iron: 1e9}
+	v.Buildings[game.BWood] = 1
+	w.Player(me).BuildQueueSlots = 6
+	build, err := game.EnqueueBuild(w, me, v.ID, game.BWood)
+	if err != nil {
+		t.Fatal(err)
+	}
+	demolish, err := game.EnqueueDemolish(w, me, v.ID, game.BWood)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if demolish.TargetLevel != game.MinBuildingLevel {
+		t.Fatalf("the demolition aims at %d, want the floor", demolish.TargetLevel)
+	}
+	if _, err := game.CancelBuild(w, me, v.ID, build.ID); err != nil {
+		t.Fatal(err)
+	}
+	for _, j := range v.BuildQueue {
+		if j.TargetLevel < game.MinBuildingLevel {
+			t.Fatalf("after the cancel a %s aims at %d, below the floor", j.Kind, j.TargetLevel)
+		}
+	}
+}
