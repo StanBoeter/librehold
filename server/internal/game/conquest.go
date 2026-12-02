@@ -158,7 +158,7 @@ func TransferVillage(w World, v *Village, newOwner PlayerRef, byVillageID string
 				continue
 			}
 			loss := RandInt(rng, ConquestBalance.PlunderLevelsMin, ConquestBalance.PlunderLevelsMax)
-			v.Buildings[b] = max(MinBuildingLevel, v.Buildings[b]-loss)
+			v.Buildings[b] = max(MinLevel(b), v.Buildings[b]-loss)
 		}
 		v.Research = Units{}
 	}

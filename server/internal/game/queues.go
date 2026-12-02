@@ -127,14 +127,22 @@ func EnqueueBuild(w World, actor PlayerID, villageID string, b BuildingID) (*Bui
 	return &job, nil
 }
 
-// MinBuildingLevel is the floor of every building. No order, raid or conquest may take one below it: a village
-// with a level-0 farm or wall is state the rest of the rules do not expect.
-const MinBuildingLevel = 1
+// MinLevel is the lowest level a building may reach. Only the town hall has one: a village without it has no
+// centre, and the rest of the rules read its level (build times, requirements, points). Every other building can be
+// taken to 0 — that is what "not built" means, and it is where a village starts with most of them, so a raid, a
+// demolition and a conquest all have to be able to reach it. The balance tables already describe a level-0 farm,
+// storehouse and hideout (ResourceBalance.FarmLevel0 and friends).
+func MinLevel(b BuildingID) int {
+	if b == BMain {
+		return 1
+	}
+	return 0
+}
 
 func CanDemolish(w World, v *Village, b BuildingID) bool {
 	// EffectiveBuildingLevels counts the queued jobs, so a second demolition already aimed at the last level
 	// is refused here rather than completing at 0.
-	return EffectiveBuildingLevels(v)[b] > MinBuildingLevel &&
+	return EffectiveBuildingLevels(v)[b] > MinLevel(b) &&
 		len(v.BuildQueue) < BuildQueueSlotsFor(w, OwnerOf(w, v))
 }
 
@@ -205,7 +213,7 @@ func CancelBuild(w World, actor PlayerID, villageID, jobID string) (Resources, e
 	for i, j := range v.BuildQueue {
 		if j.Building == job.Building && i >= index {
 			j.TargetLevel += delta
-			if j.TargetLevel < MinBuildingLevel {
+			if j.TargetLevel < MinLevel(j.Building) {
 				continue
 			}
 		}
@@ -231,7 +239,7 @@ func CancelBuild(w World, actor PlayerID, villageID, jobID string) (Resources, e
 // barbarian village has no player to own it.
 func ApplyBuildingDamage(w World, v *Village, b BuildingID, from, to int) Resources {
 	Touch(w, v)
-	to = max(MinBuildingLevel, to)
+	to = max(MinLevel(b), to)
 	if to > from {
 		to = from
 	}
@@ -255,7 +263,7 @@ func reconcileBuildQueue(w World, v *Village, b BuildingID) Resources {
 		if job.Kind == "demolish" {
 			// A demolition takes one level off; once the building is at the floor, or the level it aimed
 			// at is already gone, there is nothing left for it to do.
-			if level <= MinBuildingLevel || job.TargetLevel >= level {
+			if level <= MinLevel(b) || job.TargetLevel >= level {
 				continue
 			}
 			job.TargetLevel = level - 1

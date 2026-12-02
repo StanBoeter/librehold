@@ -1,4 +1,4 @@
-import { BUILDINGS, MIN_BUILDING_LEVEL } from "../data/buildings.data";
+import { BUILDINGS, BUILDING_MIN_LEVEL } from "../data/buildings.data";
 import {
   buildTimeMs,
   buildingCost,
@@ -95,9 +95,9 @@ export function canDemolish(
   building: BuildingId,
 ): boolean {
   const levels = effectiveBuildingLevels(v);
-  // Every building stops at 1, so a level-1 building cannot be un-built; the server refuses the order.
+  // Only the town hall has a floor; every other building can be taken to 0 ("not built").
   return (
-    levels[building] > MIN_BUILDING_LEVEL &&
+    levels[building] > BUILDING_MIN_LEVEL[building] &&
     v.buildQueue.length < buildQueueSlotsFor(state, v)
   );
 }

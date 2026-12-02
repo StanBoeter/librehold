@@ -368,6 +368,23 @@
     "timeMinExponent": -13,
     "timeShift": 14
   },
+  "BUILDING_MIN_LEVEL": {
+    "academy": 0,
+    "barracks": 0,
+    "clay": 0,
+    "farm": 0,
+    "hide": 0,
+    "iron": 0,
+    "main": 1,
+    "market": 0,
+    "smithy": 0,
+    "stable": 0,
+    "statue": 0,
+    "storage": 0,
+    "wall": 0,
+    "wood": 0,
+    "workshop": 0
+  },
   "BUILDING_ORDER": [
     "main",
     "barracks",
@@ -495,7 +512,6 @@
       0.5
     ]
   },
-  "MIN_BUILDING_LEVEL": 1,
   "QUESTS": [
     {
       "id": "wood1",

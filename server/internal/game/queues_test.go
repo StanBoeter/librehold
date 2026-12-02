@@ -391,13 +391,13 @@ func TestDamageReconcilesBuildQueue(t *testing.T) {
 		mustBuild(t, w, v, game.BWall)
 		mustBuild(t, w, v, game.BWall)
 
-		// 500 rams flatten the wall. The floor holds it at 1, and the two queued builds now mean 2 and 3
-		// rather than 16 and 17 — they no longer skip the levels the rams took.
+		// 500 rams flatten the wall. It has no floor, so it lands at 0, and the two queued builds now mean 1
+		// and 2 rather than 16 and 17 — they no longer skip the levels the rams took.
 		game.ApplyBuildingDamage(w, v, game.BWall, 15, 0)
-		if v.Buildings[game.BWall] != 1 {
-			t.Fatalf("wall %d, want the floor of 1", v.Buildings[game.BWall])
+		if v.Buildings[game.BWall] != 0 {
+			t.Fatalf("wall %d, want 0", v.Buildings[game.BWall])
 		}
-		if len(v.BuildQueue) != 2 || v.BuildQueue[0].TargetLevel != 2 || v.BuildQueue[1].TargetLevel != 3 {
+		if len(v.BuildQueue) != 2 || v.BuildQueue[0].TargetLevel != 1 || v.BuildQueue[1].TargetLevel != 2 {
 			t.Fatalf("queue %+v", v.BuildQueue)
 		}
 	})
@@ -418,50 +418,52 @@ func TestDamageReconcilesBuildQueue(t *testing.T) {
 	})
 }
 
-// No path may leave a building below 1: the town hall already had a floor, and every other building could be
-// battered or conquered to 0 and then below it by a demolition that was already queued.
-func TestBuildingLevelsNeverBelowOne(t *testing.T) {
-	t.Run("catapults stop at 1 for every building", func(t *testing.T) {
+// No path may leave a building below its own floor: 1 for the town hall, 0 for everything else. A raid, a
+// demolition and a conquest all have to agree, and a queued demolition must not be able to take the last level.
+func TestBuildingLevelsNeverBelowTheFloor(t *testing.T) {
+	t.Run("catapults stop at the floor for every building", func(t *testing.T) {
 		w, v := gametest.NewTestWorld(12345)
 		for _, b := range game.BuildingOrder {
 			v.Buildings[b] = 5
 		}
-		v.Buildings[game.BMain] = 5
 		for _, b := range game.BuildingOrder {
 			game.ApplyBuildingDamage(w, v, b, 5, 0)
 		}
 		for _, b := range game.BuildingOrder {
-			if v.Buildings[b] < 1 {
-				t.Fatalf("%s at %d", b, v.Buildings[b])
+			if v.Buildings[b] < game.MinLevel(b) {
+				t.Fatalf("%s at %d, below its floor of %d", b, v.Buildings[b], game.MinLevel(b))
 			}
 		}
 	})
 
-	t.Run("a demolition stops at 1", func(t *testing.T) {
+	t.Run("a level-1 building can be un-built, the town hall cannot", func(t *testing.T) {
 		w, v := gametest.NewTestWorld(12345)
 		me := game.PlayerID(v.OwnerID)
 		v.Resources = game.Resources{Wood: 1e9, Clay: 1e9, Iron: 1e9}
-		v.Buildings[game.BWood] = 1
+		v.Buildings[game.BWood], v.Buildings[game.BMain] = 1, 1
 		w.Player(me).BuildQueueSlots = 6
-		if game.CanDemolish(w, v, game.BWood) {
-			t.Fatal("a level-1 building must not be demolishable")
+		if !game.CanDemolish(w, v, game.BWood) {
+			t.Fatal("a level-1 lumber mill must be demolishable")
+		}
+		if game.CanDemolish(w, v, game.BMain) {
+			t.Fatal("the town hall must not be demolishable at level 1")
 		}
 	})
 
-	t.Run("a queued demolition cannot take the last level", func(t *testing.T) {
+	t.Run("a queued demolition cannot take the town hall's last level", func(t *testing.T) {
 		w, v := gametest.NewTestWorld(12345)
 		me := game.PlayerID(v.OwnerID)
 		v.Resources = game.Resources{Wood: 1e9, Clay: 1e9, Iron: 1e9}
-		v.Buildings[game.BWood] = 3
+		v.Buildings[game.BMain] = 3
 		w.Player(me).BuildQueueSlots = 6
 		// Two demolitions: 3 -> 2 -> 1. A third would go to 0.
-		if _, err := game.EnqueueDemolish(w, me, v.ID, game.BWood); err != nil {
+		if _, err := game.EnqueueDemolish(w, me, v.ID, game.BMain); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := game.EnqueueDemolish(w, me, v.ID, game.BWood); err != nil {
+		if _, err := game.EnqueueDemolish(w, me, v.ID, game.BMain); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := game.EnqueueDemolish(w, me, v.ID, game.BWood); err == nil {
+		if _, err := game.EnqueueDemolish(w, me, v.ID, game.BMain); err == nil {
 			t.Fatal("a third demolition was accepted and would reach 0")
 		}
 	})
@@ -545,7 +547,8 @@ func TestTheFloorIsWhatPlayersAreTold(t *testing.T) {
 		}
 		advance(t, w, c.ArrivesAt)
 
-		if tv.Buildings[game.BWood] != game.MinBuildingLevel {
+		// A lumber mill has no floor: 2000 catapults take it all the way to "not built".
+		if tv.Buildings[game.BWood] != game.MinLevel(game.BWood) {
 			t.Fatalf("lumber mill at %d, want the floor", tv.Buildings[game.BWood])
 		}
 		for _, r := range w.ReportsOf(defender) {
@@ -573,7 +576,7 @@ func TestTheFloorIsWhatPlayersAreTold(t *testing.T) {
 		}
 		advance(t, w, c.ArrivesAt)
 
-		if tv.Buildings[game.BWall] != game.MinBuildingLevel {
+		if tv.Buildings[game.BWall] != game.MinLevel(game.BWall) {
 			t.Fatalf("wall at %d, want the floor", tv.Buildings[game.BWall])
 		}
 		for _, r := range w.ReportsOf(defender) {
@@ -585,42 +588,78 @@ func TestTheFloorIsWhatPlayersAreTold(t *testing.T) {
 	})
 }
 
-// The floor has to hold for every building, including the ones a village starts without: the wall starts at 0 and
-// a raid must not be the reason it ends up there again.
-func TestTheFloorHoldsForTheWall(t *testing.T) {
-	w, v := gametest.NewTestWorld(12345)
-	v.Buildings[game.BWall] = 20
-	game.ApplyBuildingDamage(w, v, game.BWall, 20, 0)
-	if v.Buildings[game.BWall] != game.MinBuildingLevel {
-		t.Fatalf("wall %d, want %d", v.Buildings[game.BWall], game.MinBuildingLevel)
+// Only the town hall has a floor. Everything else can be taken to 0, which is where a village starts with most of
+// them and what "not built" means, so a raid, a demolition and a conquest all have to be able to reach it.
+func TestOnlyTheTownHallHasAFloor(t *testing.T) {
+	if game.MinLevel(game.BMain) != 1 {
+		t.Fatalf("the town hall floor is %d, want 1", game.MinLevel(game.BMain))
 	}
+	for _, b := range game.BuildingOrder {
+		if b != game.BMain && game.MinLevel(b) != 0 {
+			t.Fatalf("%s has a floor of %d, want 0", b, game.MinLevel(b))
+		}
+	}
+
+	t.Run("catapults take a building to 0", func(t *testing.T) {
+		w, v := gametest.NewTestWorld(12345)
+		v.Buildings[game.BWood] = 5
+		game.ApplyBuildingDamage(w, v, game.BWood, 5, 0)
+		if v.Buildings[game.BWood] != 0 {
+			t.Fatalf("lumber mill at %d, want 0", v.Buildings[game.BWood])
+		}
+	})
+
+	t.Run("catapults stop at 1 for the town hall", func(t *testing.T) {
+		w, v := gametest.NewTestWorld(12345)
+		v.Buildings[game.BMain] = 5
+		game.ApplyBuildingDamage(w, v, game.BMain, 5, 0)
+		if v.Buildings[game.BMain] != 1 {
+			t.Fatalf("town hall at %d, want 1", v.Buildings[game.BMain])
+		}
+	})
+
+	t.Run("a demolition un-builds a level-1 building but not the town hall", func(t *testing.T) {
+		w, v := gametest.NewTestWorld(12345)
+		me := game.PlayerID(v.OwnerID)
+		v.Resources = game.Resources{Wood: 1e9, Clay: 1e9, Iron: 1e9}
+		v.Buildings[game.BWood], v.Buildings[game.BMain] = 1, 1
+		if _, err := game.EnqueueDemolish(w, me, v.ID, game.BWood); err != nil {
+			t.Fatalf("a level-1 lumber mill was not demolishable: %v", err)
+		}
+		if _, err := game.EnqueueDemolish(w, me, v.ID, game.BMain); err == nil {
+			t.Fatal("the town hall was demolishable at level 1")
+		}
+	})
 }
 
 // Cancelling a build shifts the later jobs of that building down a level. That shift must not be a way around the
-// floor: a demolition queued behind a build could otherwise be rewritten to aim at 0.
+// town hall's floor: a demolition queued behind a build could otherwise be rewritten to aim at 0.
 func TestCancellingABuildCannotShiftADemolitionBelowTheFloor(t *testing.T) {
 	w, v := gametest.NewTestWorld(12345)
 	me := game.PlayerID(v.OwnerID)
 	v.Resources = game.Resources{Wood: 1e9, Clay: 1e9, Iron: 1e9}
-	v.Buildings[game.BWood] = 1
+	v.Buildings[game.BMain] = 1
 	w.Player(me).BuildQueueSlots = 6
-	build, err := game.EnqueueBuild(w, me, v.ID, game.BWood)
+	build, err := game.EnqueueBuild(w, me, v.ID, game.BMain)
 	if err != nil {
 		t.Fatal(err)
 	}
-	demolish, err := game.EnqueueDemolish(w, me, v.ID, game.BWood)
+	demolish, err := game.EnqueueDemolish(w, me, v.ID, game.BMain)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if demolish.TargetLevel != game.MinBuildingLevel {
+	if demolish.TargetLevel != game.MinLevel(game.BMain) {
 		t.Fatalf("the demolition aims at %d, want the floor", demolish.TargetLevel)
 	}
 	if _, err := game.CancelBuild(w, me, v.ID, build.ID); err != nil {
 		t.Fatal(err)
 	}
 	for _, j := range v.BuildQueue {
-		if j.TargetLevel < game.MinBuildingLevel {
+		if j.TargetLevel < game.MinLevel(j.Building) {
 			t.Fatalf("after the cancel a %s aims at %d, below the floor", j.Kind, j.TargetLevel)
 		}
+	}
+	if len(v.BuildQueue) != 0 {
+		t.Fatalf("the pointless demolition survived the shift: %+v", v.BuildQueue)
 	}
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
 import rules from "./fixtures/rules.json";
 import balance from "../src/data/balance.json";
-import { BUILDING_ORDER, MIN_BUILDING_LEVEL } from "../src/data/buildings.data";
+import { BUILDING_MIN_LEVEL, BUILDING_ORDER } from "../src/data/buildings.data";
 import {
   buildingCost,
   farmCapacity,
@@ -163,17 +163,18 @@ describe("the data files read the generated tables", () => {
 });
 
 describe("the demolish button matches the server", () => {
-  // The server refuses a demolition at the floor for every building, not only the town hall (CanDemolish in
-  // server/internal/game/queues.go). The browser has to hide the button at the same level, or the player gets a
-  // refusal for a button the game offered.
+  // The server refuses a demolition at each building's own floor (CanDemolish and MinLevel in
+  // server/internal/game/queues.go): the town hall stops at 1, everything else can be un-built. The browser has to
+  // hide the button at the same level, or the player gets a refusal for a button the game offered.
   it("offers no demolition at the floor, and one above it", () => {
     const { g } = human(1, 1);
     const v = activeVillage(g);
     v.buildQueue = [];
     for (const b of BUILDING_ORDER) {
-      v.buildings[b] = MIN_BUILDING_LEVEL;
+      const floor = BUILDING_MIN_LEVEL[b];
+      v.buildings[b] = floor;
       expect(canDemolish(g, v, b), `${b} at the floor`).toBe(false);
-      v.buildings[b] = MIN_BUILDING_LEVEL + 1;
+      v.buildings[b] = floor + 1;
       expect(canDemolish(g, v, b), `${b} above the floor`).toBe(true);
     }
   });

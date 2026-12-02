@@ -11,8 +11,10 @@ type QuestExport struct {
 // cmd/gen writes them to src/data/balance.json.
 func BalanceExport() map[string]any {
 	buildings := map[string]BuildingDef{}
+	minLevel := map[string]int{}
 	for _, id := range BuildingIDs {
 		buildings[id.String()] = BuildingDefs[id]
+		minLevel[id.String()] = MinLevel(id)
 	}
 	units := map[string]UnitDef{}
 	unlock := map[string]Resources{}
@@ -31,7 +33,7 @@ func BalanceExport() map[string]any {
 	return map[string]any{
 		"BUILDINGS":            buildings,
 		"BUILDING_ORDER":       BuildingOrder,
-		"MIN_BUILDING_LEVEL":   MinBuildingLevel,
+		"BUILDING_MIN_LEVEL":   minLevel,
 		"BUILDING_BALANCE":     BuildingBalance,
 		"RESOURCE_BALANCE":     ResourceBalance,
 		"BONUS_BALANCE":        BonusBalance,

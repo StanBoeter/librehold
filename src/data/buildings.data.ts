@@ -3,7 +3,7 @@ import {
   BUILDINGS as buildings,
   BUILDING_BALANCE as buildingBalance,
   BUILDING_ORDER as buildingOrder,
-  MIN_BUILDING_LEVEL as minBuildingLevel,
+  BUILDING_MIN_LEVEL as buildingMinLevel,
   RESOURCE_BALANCE as resourceBalance,
 } from "./balance.json";
 import { BUILDING_IDS, type BuildingId } from "../engine/types";
@@ -38,8 +38,11 @@ export const BUILDINGS = Object.fromEntries(
 /** Display order in the buildings table. */
 export const BUILDING_ORDER = buildingOrder as readonly BuildingId[];
 
-/** The floor of every building: no raid, demolition or conquest takes one below it. */
-export const MIN_BUILDING_LEVEL = minBuildingLevel;
+/** The lowest level each building may reach: 1 for the town hall, 0 for the rest. */
+export const BUILDING_MIN_LEVEL = buildingMinLevel as Record<
+  BuildingId,
+  number
+>;
 
 export const BUILDING_BALANCE = buildingBalance;
 export const RESOURCE_BALANCE = resourceBalance;
