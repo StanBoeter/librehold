@@ -183,12 +183,10 @@ func CancelBuild(w World, actor PlayerID, villageID, jobID string) (Resources, e
 	if job.Kind == "build" {
 		delta = -1
 	}
-	// A job that has already been worked on is finished by the player's choice, not by the queue's shape, so
-	// only a job still waiting its turn is refused: nothing has been built for it yet.
-	if !started {
-		if blocker := shiftBlocker(v, index, job.Building, delta); blocker != nil {
-			return Resources{}, Blocked("cancel-build", *blocker)
-		}
+	// Refused whether or not the job has started. A demolition is the head of any queue it is in, so waiting
+	// for it to be "not started" would leave the rule unenforced in every default two-slot village.
+	if blocker := shiftBlocker(v, index, job.Building, delta); blocker != nil {
+		return Resources{}, Blocked("cancel-build", *blocker)
 	}
 	var refund Resources
 	if job.Kind == "build" {

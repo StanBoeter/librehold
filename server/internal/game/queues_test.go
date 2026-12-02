@@ -388,20 +388,48 @@ func TestCancelBuildRefusesToPassMaxLevel(t *testing.T) {
 		}
 	})
 
-	t.Run("a demolition already being worked on can still be cancelled", func(t *testing.T) {
+	// The reported half: with the default two slots the demolition is the head of the queue, so it has always
+	// "started". Refusing only a job still waiting its turn left this open in every ordinary village: the build
+	// was rewritten to max+1 and then completed there.
+	t.Run("a demolition at the head of a full default queue is refused too", func(t *testing.T) {
 		w, v := setup(t)
 		me := game.PlayerID(v.OwnerID)
+		if slots := game.BuildQueueSlotsFor(w, w.Player(me)); slots != 2 {
+			t.Fatalf("slots %d, want the default 2", slots)
+		}
 		if _, err := game.EnqueueDemolish(w, me, v.ID, game.BWood); err != nil {
 			t.Fatal(err)
 		}
 		build := mustBuild(t, w, v, game.BWood)
 		advance(t, w, 1) // the demolition is the head and has started
+		demolish := v.BuildQueue[0].ID
 
-		if _, err := game.CancelBuild(w, me, v.ID, v.BuildQueue[0].ID); err != nil {
-			t.Fatalf("a started demolition should still be cancellable: %v", err)
+		_, err := game.CancelBuild(w, me, v.ID, demolish)
+		var be *game.BlockedError
+		if !errors.As(err, &be) || !be.HasKind("maxLevel") {
+			t.Fatalf("err %v, want a maxLevel refusal", err)
 		}
-		// The build is left where the shift puts it, as it always was; only the refund had to change.
-		if len(v.BuildQueue) != 1 || v.BuildQueue[0].ID != build.ID || v.BuildQueue[0].TargetLevel != 31 {
+		if len(v.BuildQueue) != 2 || v.BuildQueue[0].ID != demolish || v.BuildQueue[1].ID != build.ID {
+			t.Fatalf("the queue changed on a refused cancel: %+v", v.BuildQueue)
+		}
+		if v.Buildings[game.BWood] != game.BuildingDefs[game.BWood].MaxLevel {
+			t.Fatalf("wood level %d", v.Buildings[game.BWood])
+		}
+	})
+
+	// Nothing to refuse when the later job has room: the shift is how a queue stays contiguous.
+	t.Run("a demolition in front of a build below the cap is still cancellable", func(t *testing.T) {
+		w, v := setup(t)
+		me := game.PlayerID(v.OwnerID)
+		v.Buildings[game.BWood] = 5
+		if _, err := game.EnqueueDemolish(w, me, v.ID, game.BWood); err != nil {
+			t.Fatal(err)
+		}
+		build := mustBuild(t, w, v, game.BWood)
+		if _, err := game.CancelBuild(w, me, v.ID, v.BuildQueue[0].ID); err != nil {
+			t.Fatalf("cancel refused below the cap: %v", err)
+		}
+		if len(v.BuildQueue) != 1 || v.BuildQueue[0].ID != build.ID || v.BuildQueue[0].TargetLevel != 6 {
 			t.Fatalf("queue %+v", v.BuildQueue)
 		}
 	})
