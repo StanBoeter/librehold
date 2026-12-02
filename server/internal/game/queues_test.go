@@ -693,8 +693,8 @@ func TestDamageRefundReachesTheDefenderReport(t *testing.T) {
 	}
 }
 
-// The floor is 1 for every building, and everything a player reads has to agree with it: a report, the intel and
-// the auto-farm flags must not name a level the village never reaches.
+// The floor is per building, and everything a player reads has to agree with it: a report, the intel and the
+// auto-farm flags must not name a level the village never reaches.
 func TestTheFloorIsWhatPlayersAreTold(t *testing.T) {
 	t.Run("a report names the level the village is left at", func(t *testing.T) {
 		w, v := gametest.NewTestWorld(101)
