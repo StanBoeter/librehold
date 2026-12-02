@@ -56,7 +56,7 @@
     "statusInvalid": "Nieznany status świata",
     "locale": "Nieznany język",
     "noJob": "Tego zlecenia już nie ma",
-    "cannotDemolish": "Nie można zburzyć budynku {building} (poziom 0 albo pełna kolejka)",
+    "cannotDemolish": "Nie można zburzyć budynku {building} (jest już na najniższym poziomie albo kolejka jest pełna)",
     "noTemplate": "Nie ma takiego szablonu",
     "templateInvalid": "Szablon musi mieć nazwę (do {maxName} znaków) i najwyżej {maxSteps} kroków",
     "groupName": "Nazwa grupy: 1–{max} znaki",

@@ -1,4 +1,4 @@
-import { BUILDINGS } from "../data/buildings.data";
+import { BUILDINGS, BUILDING_MIN_LEVEL } from "../data/buildings.data";
 import {
   buildTimeMs,
   buildingCost,
@@ -95,8 +95,9 @@ export function canDemolish(
   building: BuildingId,
 ): boolean {
   const levels = effectiveBuildingLevels(v);
-  const min = building === "main" ? 1 : 0;
+  // Only the town hall has a floor; every other building can be taken to 0 ("not built").
   return (
-    levels[building] > min && v.buildQueue.length < buildQueueSlotsFor(state, v)
+    levels[building] > BUILDING_MIN_LEVEL[building] &&
+    v.buildQueue.length < buildQueueSlotsFor(state, v)
   );
 }

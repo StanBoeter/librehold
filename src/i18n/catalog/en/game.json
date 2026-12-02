@@ -1079,6 +1079,9 @@
       "scouted": "Scouted army:"
     },
 
+    "queueRefund": "Build queue refund:",
+    "queueRefundWhy": "a queued job was re-priced or dropped after the damage",
+
     "market": {
       "title": "Market deal",
       "offers": " · {n} offers settled together",

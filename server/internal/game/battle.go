@@ -242,6 +242,10 @@ func sendBattleReports(w World, to []PlayerID, r Report, defenders map[PlayerID]
 		copy := blindedFor(r, id, defenders)
 		// Only the sender learns the auto-farm sent the troops.
 		copy.AutoFarm = r.AutoFarm && id == r.Origin.OwnerID
+		// Only the defender's queue was reconciled, so only they are told what came back.
+		if id != r.Target.OwnerID {
+			copy.QueueRefund = nil
+		}
 		w.AddReport(id, &copy)
 	}
 }
@@ -378,12 +382,24 @@ func ResolveAttackArrival(w World, c *Command, target *Village) error {
 	}
 
 	applyDefenderLosses(target, result.DefenderLosses)
-	target.Buildings[BWall] = result.WallAfter
-	if result.BuildingDamage != nil {
-		target.Buildings[result.BuildingDamage.Building] = result.BuildingDamage.To
+	// The queue holds absolute levels, so damage goes through ApplyBuildingDamage: it lowers the building and
+	// reconciles the jobs queued for it. It takes the village itself, because a barbarian village has no player.
+	var damageRefund Resources
+	if result.WallAfter != result.WallBefore {
+		r := ApplyBuildingDamage(w, target, BWall, result.WallBefore, result.WallAfter)
+		damageRefund.Wood += r.Wood
+		damageRefund.Clay += r.Clay
+		damageRefund.Iron += r.Iron
 	}
-	if result.WallAfter != result.WallBefore || result.BuildingDamage != nil {
-		RecomputePoints(target)
+	if result.BuildingDamage != nil {
+		d := result.BuildingDamage
+		r := ApplyBuildingDamage(w, target, d.Building, d.From, d.To)
+		damageRefund.Wood += r.Wood
+		damageRefund.Clay += r.Clay
+		damageRefund.Iron += r.Iron
+	}
+	if damageRefund != (Resources{}) {
+		result.QueueRefund = &damageRefund
 	}
 
 	survivors := result.AttackerSurvivors
@@ -500,7 +516,8 @@ func ResolveAttackArrival(w World, c *Command, target *Village) error {
 			Attacker: ReportSide{Units: c.Units, Losses: result.AttackerLosses, Research: &attackerResearch},
 			Defender: ReportSide{Units: defenderUnits, Losses: result.DefenderLosses, Research: &defenderResearch},
 			Luck:     result.Luck, Morale: result.Morale, WallBefore: result.WallBefore, WallAfter: result.WallAfter,
-			BuildingDamage: result.BuildingDamage, Conquered: conquered, Outcome: result.Outcome, AutoFarm: c.AutoFarm,
+			BuildingDamage: result.BuildingDamage, QueueRefund: result.QueueRefund,
+			Conquered: conquered, Outcome: result.Outcome, AutoFarm: c.AutoFarm,
 		}
 		if conquered {
 			r.Type = "conquest"

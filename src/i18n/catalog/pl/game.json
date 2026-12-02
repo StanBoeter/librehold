@@ -1113,6 +1113,9 @@
       "scouted": "Zbadana armia:"
     },
 
+    "queueRefund": "Zwrot za kolejkę budowy:",
+    "queueRefundWhy": "zadanie w kolejce zostało przeliczone lub usunięte po zniszczeniach",
+
     "market": {
       "title": "Umowa handlowa",
       "offers": " · {n} ofert rozliczonych razem",

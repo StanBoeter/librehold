@@ -16,9 +16,10 @@ type BuildJob struct {
 	Kind        string     `json:"kind"`        // build | demolish
 	StartedAt   int64      `json:"startedAt"`
 	CompletesAt int64      `json:"completesAt"`
-	// Cost is what the job was charged for. TargetLevel alone cannot answer that: cancelling another job of
-	// the same building shifts it, so a refund priced from the target would pay back more or less than was
-	// taken. Empty on a job stored before this field existed (and on a demolition, which costs nothing).
+	// Cost is what the job was charged for. TargetLevel alone cannot answer that: cancelling another job of the
+	// same building shifts it, and a raid that batters the building re-prices it, so a refund priced from the
+	// target would pay back more or less than was taken. Empty on a job stored before this field existed (and
+	// on a demolition, which costs nothing).
 	Cost Resources `json:"cost,omitzero"`
 }
 
@@ -201,17 +202,20 @@ type Report struct {
 	WallBefore         int             `json:"wallBefore"`
 	WallAfter          int             `json:"wallAfter"`
 	BuildingDamage     *BuildingDamage `json:"buildingDamage,omitempty"`
-	Haul               *Resources      `json:"haul,omitempty"`
-	HaulCapacity       *float64        `json:"haulCapacity,omitempty"`
-	NoHome             bool            `json:"noHome,omitempty"` // the army was cut loose from its village and took nothing, having no home to carry it to
-	LoyaltyBefore      *float64        `json:"loyaltyBefore,omitempty"`
-	LoyaltyAfter       *float64        `json:"loyaltyAfter,omitempty"`
-	Conquered          bool            `json:"conquered,omitempty"`
-	Outcome            string          `json:"outcome"` // attackerWon | defenderWon
-	Read               bool            `json:"read"`
-	AutoFarm           bool            `json:"autoFarm,omitempty"`
-	Field              *FieldReport    `json:"field,omitempty"`
-	Market             *MarketReport   `json:"market,omitempty"`
+	// QueueRefund is what the defender got back because the damage re-priced or dropped a job in their build
+	// queue. Only the defender's report carries it.
+	QueueRefund   *Resources    `json:"queueRefund,omitempty"`
+	Haul          *Resources    `json:"haul,omitempty"`
+	HaulCapacity  *float64      `json:"haulCapacity,omitempty"`
+	NoHome        bool          `json:"noHome,omitempty"` // the army was cut loose from its village and took nothing, having no home to carry it to
+	LoyaltyBefore *float64      `json:"loyaltyBefore,omitempty"`
+	LoyaltyAfter  *float64      `json:"loyaltyAfter,omitempty"`
+	Conquered     bool          `json:"conquered,omitempty"`
+	Outcome       string        `json:"outcome"` // attackerWon | defenderWon
+	Read          bool          `json:"read"`
+	AutoFarm      bool          `json:"autoFarm,omitempty"`
+	Field         *FieldReport  `json:"field,omitempty"`
+	Market        *MarketReport `json:"market,omitempty"`
 }
 
 // MarketReport is one settled trade deal, written for both sides: who the other party was, the village their goods

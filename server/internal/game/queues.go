@@ -127,13 +127,23 @@ func EnqueueBuild(w World, actor PlayerID, villageID string, b BuildingID) (*Bui
 	return &job, nil
 }
 
-func CanDemolish(w World, v *Village, b BuildingID) bool {
-	levels := EffectiveBuildingLevels(v)
-	minLevel := 0
+// MinLevel is the lowest level a building may reach. Only the town hall has one: a village without it has no
+// centre, and the rest of the rules read its level (build times, requirements, points). Every other building can be
+// taken to 0 — that is what "not built" means, and it is where a village starts with most of them, so a raid, a
+// demolition and a conquest all have to be able to reach it. The balance tables already describe a level-0 farm,
+// storehouse and hideout (ResourceBalance.FarmLevel0 and friends).
+func MinLevel(b BuildingID) int {
 	if b == BMain {
-		minLevel = 1
+		return 1
 	}
-	return levels[b] > minLevel && len(v.BuildQueue) < BuildQueueSlotsFor(w, OwnerOf(w, v))
+	return 0
+}
+
+func CanDemolish(w World, v *Village, b BuildingID) bool {
+	// EffectiveBuildingLevels counts the queued jobs, so a second demolition already aimed at the last level
+	// is refused here rather than completing at 0.
+	return EffectiveBuildingLevels(v)[b] > MinLevel(b) &&
+		len(v.BuildQueue) < BuildQueueSlotsFor(w, OwnerOf(w, v))
 }
 
 // EnqueueDemolish: half the build time of the level removed, no refund, frees population when done.
@@ -159,9 +169,10 @@ func EnqueueDemolish(w World, actor PlayerID, villageID string, b BuildingID) (*
 
 // CancelBuild refunds what the job was charged — 90 % of a started job or 100 % of a waiting one — and drops a
 // level from every later job of that building. The refund comes from the job's stored cost, not from its target
-// level: cancelling another job of the same building shifts that target, so pricing the refund from it would pay
-// back more (or less) than was taken. A cancellation that would lift a later job past its building's maximum
-// level is refused rather than rewriting the queue into a state the rules do not allow.
+// level: cancelling another job of the same building shifts that target, and a raid that batters the building
+// re-prices it, so pricing the refund from it would pay back more (or less) than was taken. A cancellation that
+// would lift a later job past its building's maximum level is refused rather than rewriting the queue into a
+// state the rules do not allow.
 func CancelBuild(w World, actor PlayerID, villageID, jobID string) (Resources, error) {
 	v, err := ownsVillage(w, actor, villageID, "cancel-build")
 	if err != nil {
@@ -203,11 +214,19 @@ func CancelBuild(w World, actor PlayerID, villageID, jobID string) (Resources, e
 		refund = Resources{math.Floor(cost.Wood * ratio), math.Floor(cost.Clay * ratio), math.Floor(cost.Iron * ratio)}
 	}
 	v.BuildQueue = append(v.BuildQueue[:index:index], v.BuildQueue[index+1:]...)
-	for i := index; i < len(v.BuildQueue); i++ {
-		if v.BuildQueue[i].Building == job.Building {
-			v.BuildQueue[i].TargetLevel += delta
+	// A shift that would take a later job below the floor has nothing left to do: the demolition it aims at
+	// would no longer lower anything, so it goes the way a pointless demolition goes after a raid.
+	kept := v.BuildQueue[:0]
+	for i, j := range v.BuildQueue {
+		if j.Building == job.Building && i >= index {
+			j.TargetLevel += delta
+			if j.TargetLevel < MinLevel(j.Building) {
+				continue
+			}
 		}
+		kept = append(kept, j)
 	}
+	v.BuildQueue = kept
 	v.Resources.Wood += refund.Wood
 	v.Resources.Clay += refund.Clay
 	v.Resources.Iron += refund.Iron
@@ -230,6 +249,81 @@ func shiftBlocker(v *Village, index int, b BuildingID, delta int) *Blocker {
 		}
 	}
 	return nil
+}
+
+// ApplyBuildingDamage sets a building to the level a raid left it at and reconciles the village's build queue with
+// it. The queue holds absolute target levels, so a job queued before the damage may no longer describe what the
+// building will be: a build would skip the levels it was meant to pass through, or resurrect a battered building,
+// and a demolition would rebuild what was just knocked down. Builds of that building are re-priced to the level
+// they now reach (and the difference refunded), and demolitions the damage has made pointless are dropped.
+// It returns what was refunded.
+//
+// It takes the village, not an actor: damage is done to a village the caller already holds (the defender's), and a
+// barbarian village has no player to own it.
+func ApplyBuildingDamage(w World, v *Village, b BuildingID, from, to int) Resources {
+	Touch(w, v)
+	to = max(MinLevel(b), to)
+	if to > from {
+		to = from
+	}
+	v.Buildings[b] = to
+	refund := reconcileBuildQueue(w, v, b)
+	RecomputePoints(v)
+	return refund
+}
+
+// reconcileBuildQueue walks the jobs of one building and makes them describe the building's new level. Builds keep
+// their place in the queue and are re-priced; demolitions that would no longer lower anything are dropped.
+func reconcileBuildQueue(w World, v *Village, b BuildingID) Resources {
+	level := v.Buildings[b]
+	kept := v.BuildQueue[:0]
+	var refund Resources
+	for _, job := range v.BuildQueue {
+		if job.Building != b {
+			kept = append(kept, job)
+			continue
+		}
+		if job.Kind == "demolish" {
+			// A demolition takes one level off; once the building is at the floor, or the level it aimed
+			// at is already gone, there is nothing left for it to do.
+			if level <= MinLevel(b) || job.TargetLevel >= level {
+				continue
+			}
+			job.TargetLevel = level - 1
+			kept = append(kept, job)
+			level = job.TargetLevel
+			continue
+		}
+		// A build always reaches the next level, so a battered building keeps the same jobs and they
+		// simply mean cheaper levels. The difference is the player's, not the raider's.
+		target := level + 1
+		paid := job.Cost
+		if paid == (Resources{}) {
+			// A job stored before jobs carried their cost was charged the price of the level it aimed
+			// at, so that price stands in for what it paid.
+			paid = BuildCost(b, job.TargetLevel)
+		}
+		job.TargetLevel = target
+		job.Cost = BuildCost(b, target)
+		if job.Cost.Wood < paid.Wood {
+			refund.Wood += paid.Wood - job.Cost.Wood
+		}
+		if job.Cost.Clay < paid.Clay {
+			refund.Clay += paid.Clay - job.Cost.Clay
+		}
+		if job.Cost.Iron < paid.Iron {
+			refund.Iron += paid.Iron - job.Cost.Iron
+		}
+		kept = append(kept, job)
+		level = target
+	}
+	v.BuildQueue = kept
+	v.Resources.Wood += refund.Wood
+	v.Resources.Clay += refund.Clay
+	v.Resources.Iron += refund.Iron
+	RescheduleBuildQueue(v, w.Now(), w.Config())
+	ScheduleBuildHead(w, v)
+	return refund
 }
 
 // ScheduleBuildHead schedules `build:<village>` at the end of the first job, or cancels it for an empty queue.

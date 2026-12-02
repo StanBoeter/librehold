@@ -414,7 +414,8 @@ function ReportDetail({ id, onBack }: { id: string; onBack: () => void }) {
           r.noHome ||
           r.loyaltyBefore !== undefined ||
           r.wallBefore !== r.wallAfter ||
-          r.buildingDamage) && (
+          r.buildingDamage ||
+          r.queueRefund) && (
           <div className="pt-1.5">
             {r.haul && (
               <div className="border-t border-wood-border/40">
@@ -461,7 +462,9 @@ function ReportDetail({ id, onBack }: { id: string; onBack: () => void }) {
                 </div>
               </div>
             )}
-            {(r.wallBefore !== r.wallAfter || r.buildingDamage) && (
+            {(r.wallBefore !== r.wallAfter ||
+              r.buildingDamage ||
+              r.queueRefund) && (
               <div className="border-t border-wood-border/40">
                 <div className="report-bar">{t("reports.buildings")}</div>
                 <div className="px-2 py-1 space-y-0.5">
@@ -481,6 +484,23 @@ function ReportDetail({ id, onBack }: { id: string; onBack: () => void }) {
                         from: formatNumber(r.buildingDamage.from),
                         to: formatNumber(r.buildingDamage.to),
                       })}
+                    </div>
+                  )}
+                  {r.queueRefund && (
+                    <div>
+                      {t("reports.queueRefund")}{" "}
+                      {RESOURCES.map((res) => (
+                        <span
+                          key={res}
+                          className="inline-flex items-center gap-0.5 tabular-nums mr-1"
+                        >
+                          <ResourceIcon r={res} size={14} />
+                          {formatNumber(r.queueRefund![res])}
+                        </span>
+                      ))}
+                      <span className="text-muted">
+                        {t("reports.queueRefundWhy")}
+                      </span>
                     </div>
                   )}
                 </div>

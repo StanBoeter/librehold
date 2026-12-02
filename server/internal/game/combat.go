@@ -44,8 +44,11 @@ type BattleResult struct {
 	WallBefore        int             `json:"wallBefore"`
 	WallAfter         int             `json:"wallAfter"`
 	BuildingDamage    *BuildingDamage `json:"buildingDamage,omitempty"`
-	Haul              Resources       `json:"haul"`
-	HaulCapacity      float64         `json:"haulCapacity"`
+	// QueueRefund is set by ResolveAttackArrival when the damage reconciled the defender's build queue. The
+	// battle itself cannot know it: only the village holds the queue.
+	QueueRefund  *Resources `json:"queueRefund,omitempty"`
+	Haul         Resources  `json:"haul"`
+	HaulCapacity float64    `json:"haulCapacity"`
 }
 
 func IsScoutMission(u UnitCounts) bool {
@@ -257,7 +260,7 @@ func ResolveBattle(in BattleInput) BattleResult {
 	if res.Outcome == "attackerWon" {
 		if rams := res.AttackerSurvivors[URam]; rams > 0 && wall > 0 {
 			power := float64(rams) * researchFactor(in.Attacker.Research, URam) * (1 + in.Luck)
-			res.WallAfter = BatterLevels(wall, power, WallHp, 0)
+			res.WallAfter = BatterLevels(wall, power, WallHp, MinLevel(BWall))
 		}
 		if cats := res.AttackerSurvivors[UCatapult]; cats > 0 {
 			minOf := func(b BuildingID) int {
@@ -284,7 +287,9 @@ func ResolveBattle(in BattleInput) BattleResult {
 			if target != nil {
 				from := in.Defender.Buildings[*target]
 				power := float64(cats) * researchFactor(in.Attacker.Research, UCatapult) * (1 + in.Luck) * CombatBalance.CatapultFactor
-				if to := BatterLevels(from, power, BuildingHp, minOf(*target)); to != from {
+				// The floor is applied here, not where the damage is written, so the report, the intel
+				// and the auto-farm flags all name the level the village is actually left at.
+				if to := max(MinLevel(*target), BatterLevels(from, power, BuildingHp, minOf(*target))); to != from {
 					res.BuildingDamage = &BuildingDamage{Building: *target, From: from, To: to}
 				}
 			}
