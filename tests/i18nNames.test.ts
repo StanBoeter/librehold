@@ -12,6 +12,7 @@ import {
 
 const BLOCKER_KINDS = [
   "maxLevel",
+  "maxLevelHeld",
   "queueFull",
   "requirements",
   "research",

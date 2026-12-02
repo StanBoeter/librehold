@@ -225,7 +225,7 @@ func shiftBlocker(v *Village, index int, b BuildingID, delta int) *Blocker {
 	maxLevel := BuildingDefs[b].MaxLevel
 	for i := index; i < len(v.BuildQueue); i++ {
 		if v.BuildQueue[i].Building == b && v.BuildQueue[i].TargetLevel+delta > maxLevel {
-			blocker := Blocker{"kind": "maxLevel", "building": b.String(), "job": v.BuildQueue[i].ID}
+			blocker := Blocker{"kind": "maxLevelHeld", "building": b.String(), "job": v.BuildQueue[i].ID}
 			return &blocker
 		}
 	}

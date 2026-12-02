@@ -380,8 +380,8 @@ func TestCancelBuildRefusesToPassMaxLevel(t *testing.T) {
 
 		_, err := game.CancelBuild(w, me, v.ID, demolish)
 		var be *game.BlockedError
-		if !errors.As(err, &be) || !be.HasKind("maxLevel") || be.Blockers[0]["building"] != "wood" {
-			t.Fatalf("err %v, want a maxLevel refusal naming the building", err)
+		if !errors.As(err, &be) || !be.HasKind("maxLevelHeld") || be.Blockers[0]["building"] != "wood" {
+			t.Fatalf("err %v, want a maxLevelHeld refusal naming the building", err)
 		}
 		if len(v.BuildQueue) != 3 || v.BuildQueue[1].ID != demolish || v.BuildQueue[2].ID != build.ID {
 			t.Fatalf("the queue changed on a refused cancel: %+v", v.BuildQueue)
@@ -406,8 +406,8 @@ func TestCancelBuildRefusesToPassMaxLevel(t *testing.T) {
 
 		_, err := game.CancelBuild(w, me, v.ID, demolish)
 		var be *game.BlockedError
-		if !errors.As(err, &be) || !be.HasKind("maxLevel") {
-			t.Fatalf("err %v, want a maxLevel refusal", err)
+		if !errors.As(err, &be) || !be.HasKind("maxLevelHeld") {
+			t.Fatalf("err %v, want a maxLevelHeld refusal", err)
 		}
 		if len(v.BuildQueue) != 2 || v.BuildQueue[0].ID != demolish || v.BuildQueue[1].ID != build.ID {
 			t.Fatalf("the queue changed on a refused cancel: %+v", v.BuildQueue)
