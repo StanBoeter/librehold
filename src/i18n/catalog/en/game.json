@@ -262,6 +262,7 @@
   },
   "blocker": {
     "maxLevel": "maximum level reached",
+    "maxLevelHeld": "{building} would pass its maximum level",
     "queueFull": "the queue is full",
     "requirements": "required buildings are missing",
     "research": "the unit is not researched in the Smithy",

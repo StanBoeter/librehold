@@ -67,7 +67,8 @@ export type Blocker = { kind: string } & Record<string, unknown>;
 /** What stands in the way, in the player's words. */
 export function blockerText(b: Blocker): string {
   const key = `blocker.${b.kind}`;
-  return hasKey(key) ? t(key) : b.kind;
+  if (!hasKey(key)) return b.kind;
+  return t(key, wordParams(b));
 }
 
 export function blockersText(blockers: readonly Blocker[]): string {

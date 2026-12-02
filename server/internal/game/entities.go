@@ -16,6 +16,10 @@ type BuildJob struct {
 	Kind        string     `json:"kind"`        // build | demolish
 	StartedAt   int64      `json:"startedAt"`
 	CompletesAt int64      `json:"completesAt"`
+	// Cost is what the job was charged for. TargetLevel alone cannot answer that: cancelling another job of
+	// the same building shifts it, so a refund priced from the target would pay back more or less than was
+	// taken. Empty on a job stored before this field existed (and on a demolition, which costs nothing).
+	Cost Resources `json:"cost,omitzero"`
 }
 
 type RecruitJob struct {

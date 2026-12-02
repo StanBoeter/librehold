@@ -37,6 +37,7 @@ checks the fonts.
 - The wall changes its look with the stage (1/3 and 2/3 of the maximum level): palisade (stages 1–2) → stone wall with towers (stage 3); the gate opens when a villager approaches. Buildings have three art stages by the same rule.
 - Green badges = building level (a click highlights the row in the table). A building that is not built has only a click area (a construction site while it is being built).
 - Right sidebar: Production (per hour), Units (troops in the village, "» recruit"), Current parameters. The building table shows only buildings whose requirements are met; when resources are short, the Cost column shows the time until they are gathered.
+- Build queue: each row shows the construction (a demolition is marked "Demolish: … → level N"), its progress, the time left and Cancel. Cancelling a job that is still waiting returns 100 % of what it cost, one already being worked on returns 90 %. Cancelling is refused, with a message naming the building, when it would leave another waiting job above its maximum level.
 
 ## Map — village menu and sizes
 

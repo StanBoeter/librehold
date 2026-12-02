@@ -119,7 +119,7 @@ func EnqueueBuild(w World, actor PlayerID, villageID string, b BuildingID) (*Bui
 	SubtractResources(&v.Resources, check.Cost)
 	v.BuildQueue = append(v.BuildQueue, BuildJob{
 		ID: w.NewID("b"), Building: b, TargetLevel: check.TargetLevel, Kind: "build",
-		StartedAt: w.Now(), CompletesAt: w.Now(),
+		StartedAt: w.Now(), CompletesAt: w.Now(), Cost: check.Cost,
 	})
 	RescheduleBuildQueue(v, w.Now(), w.Config())
 	ScheduleBuildHead(w, v)
@@ -157,7 +157,11 @@ func EnqueueDemolish(w World, actor PlayerID, villageID string, b BuildingID) (*
 	return &job, nil
 }
 
-// CancelBuild refunds 90 % of a started job or 100 % of a waiting one; later jobs of that building drop a level.
+// CancelBuild refunds what the job was charged — 90 % of a started job or 100 % of a waiting one — and drops a
+// level from every later job of that building. The refund comes from the job's stored cost, not from its target
+// level: cancelling another job of the same building shifts that target, so pricing the refund from it would pay
+// back more (or less) than was taken. A cancellation that would lift a later job past its building's maximum
+// level is refused rather than rewriting the queue into a state the rules do not allow.
 func CancelBuild(w World, actor PlayerID, villageID, jobID string) (Resources, error) {
 	v, err := ownsVillage(w, actor, villageID, "cancel-build")
 	if err != nil {
@@ -175,20 +179,32 @@ func CancelBuild(w World, actor PlayerID, villageID, jobID string) (Resources, e
 	}
 	job := v.BuildQueue[index]
 	started := index == 0 && job.StartedAt <= w.Now()
-	var refund Resources
-	if job.Kind == "build" {
-		cost := BuildCost(job.Building, job.TargetLevel)
-		ratio := BuildingBalance.CancelRefundQueued
-		if started {
-			ratio = BuildingBalance.CancelRefundStarted
-		}
-		refund = Resources{math.Floor(cost.Wood * ratio), math.Floor(cost.Clay * ratio), math.Floor(cost.Iron * ratio)}
-	}
-	v.BuildQueue = append(v.BuildQueue[:index:index], v.BuildQueue[index+1:]...)
 	delta := 1
 	if job.Kind == "build" {
 		delta = -1
 	}
+	// A job that has already been worked on is finished by the player's choice, not by the queue's shape, so
+	// only a job still waiting its turn is refused: nothing has been built for it yet.
+	if !started {
+		if blocker := shiftBlocker(v, index, job.Building, delta); blocker != nil {
+			return Resources{}, Blocked("cancel-build", *blocker)
+		}
+	}
+	var refund Resources
+	if job.Kind == "build" {
+		ratio := BuildingBalance.CancelRefundQueued
+		if started {
+			ratio = BuildingBalance.CancelRefundStarted
+		}
+		// A queue stored before jobs carried their cost has no price to read; its target still stands for
+		// the level it was charged for, since nothing has shifted it yet.
+		cost := job.Cost
+		if cost == (Resources{}) {
+			cost = BuildCost(job.Building, job.TargetLevel)
+		}
+		refund = Resources{math.Floor(cost.Wood * ratio), math.Floor(cost.Clay * ratio), math.Floor(cost.Iron * ratio)}
+	}
+	v.BuildQueue = append(v.BuildQueue[:index:index], v.BuildQueue[index+1:]...)
 	for i := index; i < len(v.BuildQueue); i++ {
 		if v.BuildQueue[i].Building == job.Building {
 			v.BuildQueue[i].TargetLevel += delta
@@ -200,6 +216,22 @@ func CancelBuild(w World, actor PlayerID, villageID, jobID string) (Resources, e
 	RescheduleBuildQueue(v, w.Now(), w.Config())
 	ScheduleBuildHead(w, v)
 	return refund, nil
+}
+
+// shiftBlocker reports the later job of b that dropping the job at index by delta would lift past b's maximum
+// level, or nil when every job stays legal. Only a build can be lifted: a demolition lowers a target.
+func shiftBlocker(v *Village, index int, b BuildingID, delta int) *Blocker {
+	if delta < 0 {
+		return nil
+	}
+	maxLevel := BuildingDefs[b].MaxLevel
+	for i := index; i < len(v.BuildQueue); i++ {
+		if v.BuildQueue[i].Building == b && v.BuildQueue[i].TargetLevel+delta > maxLevel {
+			blocker := Blocker{"kind": "maxLevel", "building": b.String(), "job": v.BuildQueue[i].ID}
+			return &blocker
+		}
+	}
+	return nil
 }
 
 // ScheduleBuildHead schedules `build:<village>` at the end of the first job, or cancels it for an empty queue.
