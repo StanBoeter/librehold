@@ -286,6 +286,7 @@
   },
   "blocker": {
     "maxLevel": "osiągnięto maksymalny poziom",
+    "maxLevelHeld": "{building} przekroczyłby maksymalny poziom",
     "queueFull": "kolejka jest pełna",
     "requirements": "brak wymaganych budynków",
     "research": "jednostka nieodblokowana w Kuźni",

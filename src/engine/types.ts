@@ -108,6 +108,11 @@ export interface BuildJob {
   kind: "build" | "demolish";
   startedAt: number;
   completesAt: number;
+  /**
+   * What the job was charged for. Absent on a demolition, and on a queue stored before the server kept it;
+   * the refund reads this, not targetLevel, because cancelling another job shifts that target.
+   */
+  cost?: ResourceSet;
 }
 
 export interface RecruitJob {
