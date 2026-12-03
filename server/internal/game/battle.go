@@ -151,6 +151,11 @@ func sendReports(w World, to []PlayerID, r Report) {
 		copy := r
 		// Only the sender learns the auto-farm sent the troops.
 		copy.AutoFarm = r.AutoFarm && id == r.Origin.OwnerID
+		// The defender's Smithy is only ever known by scouting him, so a battle report does not hand it to the
+		// attacker: it is what he would otherwise have to spend scouts to learn.
+		if id != r.Target.OwnerID {
+			copy.Defender.Research = nil
+		}
 		w.AddReport(id, &copy)
 	}
 }
@@ -234,6 +239,11 @@ func sendBattleReports(w World, to []PlayerID, r Report, defenders map[PlayerID]
 		copy := blindedFor(r, id, defenders)
 		// Only the sender learns the auto-farm sent the troops.
 		copy.AutoFarm = r.AutoFarm && id == r.Origin.OwnerID
+		// The defender's Smithy is only ever known by scouting him, so a battle report does not hand it to the
+		// attacker: it is what he would otherwise have to spend scouts to learn.
+		if id != r.Target.OwnerID {
+			copy.Defender.Research = nil
+		}
 		w.AddReport(id, &copy)
 	}
 }
