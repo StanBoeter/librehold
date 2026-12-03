@@ -207,7 +207,7 @@ function ReportDetail({ id, onBack }: { id: string; onBack: () => void }) {
     tx !== undefined &&
     ty !== undefined &&
     !(target && isHumanVillage(target));
-  // A battle report holds both armies, the Smithy levels they fought at and the wall it happened at, so the
+  // A battle report holds both armies, the wall it happened at and the building the catapults broke, so the
   // simulator can replay it. A scout report holds what the scouts saw: the troops inside, the wall and the
   // buildings a catapult could aim at. A field report is a meeting in the open with no village to defend.
   //
@@ -216,6 +216,13 @@ function ReportDetail({ id, onBack }: { id: string; onBack: () => void }) {
   // never described. There is nothing honest to fill in, so there is no button.
   const blinded = !!(r.attackerHidden || r.defenderHidden);
   const canSimulate = !isField && !blinded && (r.type !== "scout" || !!r.scout);
+  // The bar reads as won or lost for whoever is reading: a defender who watched his village fall must not see the
+  // winner's green. A report always arrives on one side, so the reader is the side whose village is in it.
+  const readAsDefender = r.target.ownerId === HUMAN_ID;
+  // Only the reader's own Smithy levels come along, on whichever side he fought. The enemy's are not something a
+  // battle report reveals: a level becomes known by scouting, and the report says nothing about what the other
+  // side's smithy stands at. So that side is left out and the simulator keeps its own default, which the player can
+  // raise himself.
   const simulate = () => {
     if (r.type === "scout" && r.scout) {
       openSimulator({
@@ -228,8 +235,8 @@ function ReportDetail({ id, onBack }: { id: string; onBack: () => void }) {
     openSimulator({
       attacker: r.attacker.units,
       defender: r.defender.units,
-      attackerResearch: r.attacker.research,
-      defenderResearch: r.defender.research,
+      attackerResearch: readAsDefender ? undefined : r.attacker.research,
+      defenderResearch: readAsDefender ? r.defender.research : undefined,
       wall: r.wallBefore,
       luck: r.luck,
       morale: r.morale,
@@ -244,9 +251,6 @@ function ReportDetail({ id, onBack }: { id: string; onBack: () => void }) {
     });
   };
   const haulSum = r.haul ? r.haul.wood + r.haul.clay + r.haul.iron : 0;
-  // The bar reads as won or lost for whoever is reading: a defender who watched his village fall must not see the
-  // winner's green. A report always arrives on one side, so the reader is the side whose village is in it.
-  const readAsDefender = r.target.ownerId === HUMAN_ID;
   const lost = readAsDefender
     ? r.outcome === "attackerWon"
     : r.outcome === "defenderWon";

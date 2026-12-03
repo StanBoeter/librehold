@@ -913,7 +913,10 @@ func TestWipedOutAttackLeavesTheIntelAlone(t *testing.T) {
 
 // A report has to say what Smithy levels the battle was fought at: the simulator replays a report through the same
 // rules, and replayed at level 1 a level-3 army fights a different battle than the one that happened.
-func TestBattleReportCarriesBothSidesResearch(t *testing.T) {
+//
+// Only the side that owned those levels is told them. The defender's Smithy is what scouts are for, so the attacker's
+// copy leaves it out rather than handing him the number for free.
+func TestBattleReportCarriesOnlyTheReadersOwnResearch(t *testing.T) {
 	cfg := gametest.TestConfig()
 	cfg.BeginnerProtectionDays = 0
 	w, att := gametest.NewWorldWithHuman(31, cfg)
@@ -934,19 +937,23 @@ func TestBattleReportCarriesBothSidesResearch(t *testing.T) {
 		t.Fatalf("reports %d", len(reports))
 	}
 	r := reports[0]
-	if r.Attacker.Research == nil || r.Defender.Research == nil {
-		t.Fatal("a battle report did not record the levels it was fought at")
+	if r.Attacker.Research == nil {
+		t.Fatal("the attacker's copy did not record the levels he fought at")
 	}
 	if got := (*r.Attacker.Research)[game.USword]; got != 3 {
 		t.Fatalf("attacker swordsmen fought at level %d, want 3", got)
 	}
-	if got := (*r.Defender.Research)[game.USpear]; got != 2 {
-		t.Fatalf("defender spearmen fought at level %d, want 2", got)
+	if r.Defender.Research != nil {
+		t.Fatalf("the attacker's copy carries the defender's Smithy levels: %+v", *r.Defender.Research)
 	}
-	// The other side's report says the same thing: it is the same battle.
+
+	// The defender's own copy keeps both sides: he fought the battle, and his own levels are his to know.
 	theirs := w.ReportsOf("h2")
-	if len(theirs) != 1 || theirs[0].Attacker.Research == nil || (*theirs[0].Defender.Research)[game.USpear] != 2 {
-		t.Fatalf("the defender's copy of the report lost the levels: %+v", theirs)
+	if len(theirs) != 1 || theirs[0].Attacker.Research == nil || theirs[0].Defender.Research == nil {
+		t.Fatalf("the defender's copy lost the levels: %+v", theirs)
+	}
+	if got := (*theirs[0].Defender.Research)[game.USpear]; got != 2 {
+		t.Fatalf("defender spearmen fought at level %d, want 2", got)
 	}
 }
 
@@ -986,7 +993,9 @@ func TestAReportReplayedInTheSimulatorReproducesItself(t *testing.T) {
 	cmd := mustSend(t, w, home, target.X, target.Y, game.UnitCounts(home.Units), "attack")
 	advance(t, w, cmd.ArrivesAt)
 
-	r := w.ReportsOf("h1")[0]
+	// The defender's copy: it is the one whose reader knows both sides' levels. The attacker's copy leaves the
+	// defender's Smithy out, because a battle does not reveal it.
+	r := w.ReportsOf("h2")[0]
 	if r.Outcome != "attackerWon" || r.BuildingDamage == nil {
 		t.Fatalf("the siege did not go through, so it proves nothing: %s %+v", r.Outcome, r.BuildingDamage)
 	}
@@ -1042,7 +1051,9 @@ func TestReplayingASiegeThatBrokeSomethingOtherThanTheWall(t *testing.T) {
 		cmd := mustSend(t, w, home, target.X, target.Y, game.UnitCounts(home.Units), "attack")
 		advance(t, w, cmd.ArrivesAt)
 
-		r := w.ReportsOf("h1")[0]
+		// The defender's copy, because that is the one whose reader has both sides' levels: the attacker's copy
+		// deliberately leaves the defender's Smithy out.
+		r := w.ReportsOf("h2")[0]
 		if r.BuildingDamage == nil {
 			continue
 		}

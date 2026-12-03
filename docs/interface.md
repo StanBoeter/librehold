@@ -297,8 +297,10 @@ catapult settings are not offered, because they would be fields that change noth
 ### Prefills
 
 `useUiStore.openSimulator(prefill)` stores a one-off `SimPrefill` and switches to the Rally Point, which opens on the
-Simulator tab and consumes it. A battle report fills in both armies, both sides' Smithy levels, the wall, the luck and
-morale it was fought at, and the building its catapults broke with the level that building stood at. A scout report
+Simulator tab and consumes it. A battle report fills in both armies, the reader's own Smithy levels, the wall, the luck
+and morale it was fought at, and the building its catapults broke with the level that building stood at. The enemy's
+levels are not filled in: a battle does not reveal what his smithy stands at, that is what scouts are for, so his
+levels stay at the simulator's default of 1 and the player sets them himself. A scout report
 fills in the defender, the wall and the buildings. A field report has no button: there is no village to defend, and neither has a report the reader was blinded in — whoever was wiped out cannot say what beat him, so his copy holds no enemy army and a replay would answer a battle the report never described. The map has no simulator button: the report is where the player already has the armies in front of them.
 
 ### The wire

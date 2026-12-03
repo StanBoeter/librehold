@@ -338,27 +338,6 @@ describe("the battle simulator", () => {
     expect(sent.defender.research.sword).toBe(1);
   });
 
-  it("fills the defender in from the report as level 3 as well", async () => {
-    await boot();
-    useUiStore.getState().openSimulator({
-      attacker: { sword: 400 },
-      defender: { spear: 200 },
-      attackerResearch: { sword: 2 },
-      defenderResearch: { spear: 3 },
-      wall: 6,
-    });
-    render(<SimulatorTab />);
-    await waitFor(() => {
-      expect(
-        (document.getElementById("sim-atk-lvl-sword") as HTMLSelectElement)
-          .value,
-      ).toBe("2");
-    });
-    expect(
-      (document.getElementById("sim-def-lvl-spear") as HTMLSelectElement).value,
-    ).toBe("3");
-  });
-
   it("aims the catapults at the building a report says was hit", async () => {
     await boot();
     useUiStore.getState().openSimulator({
@@ -480,15 +459,62 @@ describe("the button on a battle report", () => {
     const handed = useUiStore.getState().simPrefill!;
     expect(handed.attacker).toEqual({ axe: 40 });
     expect(handed.defender).toEqual({ spear: 20 });
-    // The levels the battle was really fought at, from both sides: replaying it at level 1 is a different battle.
+    // The reader's own levels come along, so a replay fights the battle that happened.
     expect(handed.attackerResearch).toEqual({ axe: 3 });
-    expect(handed.defenderResearch).toEqual({ spear: 2 });
+    // The defender's do not: his Smithy is what scouts are for, so the simulator keeps its own default there.
+    expect(handed.defenderResearch).toBeUndefined();
     expect(handed.wall).toBe(6);
     expect(handed.luck).toBeCloseTo(0.1);
     // A battle picks its catapult target at random, so the replay has to be told which building was hit; guessing
     // sieges a building the report never mentions.
     expect(handed.catapultTarget).toBe("wall");
     expect(useUiStore.getState().view).toBe("rally");
+  });
+
+  it("hands over the defender's own levels when he is the one reading the report", async () => {
+    // The same battle, read by the player whose village was attacked: his own Smithy is his to know, the
+    // attacker's is not.
+    await boot({}, (g) => {
+      const home = g.villages[g.activeVillageId]!;
+      g.reports.push({
+        id: "r3",
+        time: g.now,
+        type: "attack",
+        originId: "v:9:9",
+        targetId: home.id,
+        origin: { id: "v:9:9", name: "Raiders", x: 9, y: 9, ownerId: "h9" },
+        target: {
+          id: home.id,
+          name: "Home",
+          x: home.x,
+          y: home.y,
+          ownerId: home.ownerId ?? undefined,
+        },
+        attacker: {
+          units: { axe: 40 },
+          losses: { axe: 5 },
+          research: { axe: 3 },
+        },
+        defender: {
+          units: { spear: 20 },
+          losses: { spear: 20 },
+          research: { spear: 2 },
+        },
+        luck: 0.1,
+        morale: 1,
+        wallBefore: 6,
+        wallAfter: 4,
+        outcome: "attackerWon",
+        read: false,
+      });
+    });
+    render(<ReportsView />);
+    fireEvent.click(await screen.findByText(/→/));
+    fireEvent.click(screen.getByRole("button", { name: "Fill in simulator" }));
+
+    const handed = useUiStore.getState().simPrefill!;
+    expect(handed.defenderResearch).toEqual({ spear: 2 });
+    expect(handed.attackerResearch).toBeUndefined();
   });
 
   it("offers a scout report, and hands over what the scouts saw", async () => {
