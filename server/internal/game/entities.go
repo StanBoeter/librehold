@@ -195,13 +195,15 @@ type Report struct {
 	// DefenderTroopsSeen tells a reader on the defending side whether the attacker got to look at his troops. Only
 	// the attacker's survivors ride away from the wall, so the report is the one place a defender can learn it. Unset
 	// for every other reader, and for reports that are not an attack on a village.
-	DefenderTroopsSeen *bool           `json:"defenderTroopsSeen,omitempty"`
-	Scout              *ScoutIntel     `json:"scout,omitempty"`
-	Luck               float64         `json:"luck"`
-	Morale             float64         `json:"morale"`
-	WallBefore         int             `json:"wallBefore"`
-	WallAfter          int             `json:"wallAfter"`
-	BuildingDamage     *BuildingDamage `json:"buildingDamage,omitempty"`
+	DefenderTroopsSeen *bool       `json:"defenderTroopsSeen,omitempty"`
+	Scout              *ScoutIntel `json:"scout,omitempty"`
+	// Scouts is the scouts' own fight inside a mixed army, resolved as if they had been sent alone.
+	Scouts         *ScoutResult    `json:"scouts,omitempty"`
+	Luck           float64         `json:"luck"`
+	Morale         float64         `json:"morale"`
+	WallBefore     int             `json:"wallBefore"`
+	WallAfter      int             `json:"wallAfter"`
+	BuildingDamage *BuildingDamage `json:"buildingDamage,omitempty"`
 	// QueueRefund is what the defender got back because the damage re-priced or dropped a job in their build
 	// queue. Only the defender's report carries it.
 	QueueRefund   *Resources    `json:"queueRefund,omitempty"`

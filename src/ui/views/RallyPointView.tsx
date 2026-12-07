@@ -397,6 +397,9 @@ function SendTab() {
             {parsed.attack.isScoutMission && (
               <div className="text-muted">{t("rally.scoutMission")}</div>
             )}
+            {!parsed.attack.isScoutMission && (counts.scout ?? 0) > 0 && (
+              <div className="text-muted">{t("rally.scoutsMixed")}</div>
+            )}
             <div className="flex items-center gap-2 flex-wrap pt-1">
               <label htmlFor="rally-mode">{t("rally.when")}</label>
               <select

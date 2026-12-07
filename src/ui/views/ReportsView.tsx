@@ -512,8 +512,39 @@ function ReportDetail({ id, onBack }: { id: string; onBack: () => void }) {
             )}
           </div>
         )}
+        {r.scouts && (
+          <ReportSection label={t("reports.scouts")}>
+            <div>
+              {r.scouts.outcome === "attackerWon"
+                ? t("reports.scoutsOk")
+                : t("reports.scoutsFail")}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {UNIT_IDS.some((u) => (r.scouts!.losses[u] ?? 0) > 0) ? (
+                <>
+                  <span>{t("reports.scoutsLosses")}</span>
+                  {UNIT_IDS.filter((u) => (r.scouts!.losses[u] ?? 0) > 0).map(
+                    (u) => (
+                      <span
+                        key={u}
+                        className="inline-flex items-center gap-0.5"
+                      >
+                        <UnitIcon unit={u} size={14} />
+                        {formatNumber(r.scouts!.losses[u] ?? 0)}
+                      </span>
+                    ),
+                  )}
+                </>
+              ) : (
+                <span className="text-muted">
+                  {t("reports.scoutsNoneLost")}
+                </span>
+              )}
+            </div>
+          </ReportSection>
+        )}
       </ReportCard>
-      {r.scout && r.type === "fieldScout" && (
+      {r.scout && r.field && (
         <div className="panel p-2 flex flex-wrap gap-2">
           <span className="font-semibold">{t("reports.field.scouted")}</span>
           {UNIT_IDS.filter((u) => (r.scout!.units[u] ?? 0) > 0).map((u) => (
@@ -524,7 +555,7 @@ function ReportDetail({ id, onBack }: { id: string; onBack: () => void }) {
           ))}
         </div>
       )}
-      {r.scout && r.type !== "fieldScout" && (
+      {r.scout && !r.field && (
         <div className="panel p-2 space-y-2">
           <div className="flex items-center gap-3 flex-wrap">
             <span className="font-semibold">{t("reports.resources")}</span>

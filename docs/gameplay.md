@@ -111,6 +111,10 @@ and marches in progress finish at their own times.
   auto-farming is turned off. A player sets it up again once the switch is back on, so nothing starts on its own.
 - With "gradually", bots join at the edge of the occupied area with a basic village — a message goes to Rumours.
 - Protection: a protected player cannot be attacked or scouted; a protected player can only attack barbarians.
+- Scouts are always handled as scouts. In a mixed army they fight the defending scouts on their own, exactly as if
+  they had been sent by themselves: the rest of the army neither adds to their losses nor protects them, and if
+  they get through they bring back the village as it was before the army hit it. The same holds for scouts sent
+  into a field battle.
 - Last village "protected": nobles lower loyalty to 1 at most. "Can be lost": the player is out, and a human starts
   over at the edge of the world (without coins).
 - The admin can pause a world: world time stands still and players see the banner "The world is paused by the

@@ -35,6 +35,11 @@ export interface SimResult {
   wallBefore: number;
   wallAfter: number;
   buildingDamage?: { building: BuildingId; from: number; to: number };
+  /** The scouts' own fight inside a mixed army: they meet the defending scouts on their own. */
+  scouts?: {
+    outcome: "attackerWon" | "defenderWon";
+    losses: Partial<Record<UnitId, number>>;
+  };
 }
 
 /** Fills a partial count up to every unit, so the table can show a row per unit without checking for holes. */

@@ -146,7 +146,9 @@ func defendingHumans(w World, target *Village) map[PlayerID]bool {
 	return out
 }
 
-func sendReports(w World, to []PlayerID, r Report) {
+// sendReports gives every recipient their own copy of a report that is not a battle to be blinded. Only the
+// attacking player's copy carries what the scouts saw.
+func sendReports(w World, to []PlayerID, r Report, attacker PlayerID) {
 	for _, id := range to {
 		copy := r
 		// Only the sender learns the auto-farm sent the troops.
@@ -155,6 +157,9 @@ func sendReports(w World, to []PlayerID, r Report) {
 		// attacker: it is what he would otherwise have to spend scouts to learn.
 		if id != r.Target.OwnerID {
 			copy.Defender.Research = nil
+		}
+		if id != attacker {
+			copy.Scout, copy.Scouts = nil, nil
 		}
 		w.AddReport(id, &copy)
 	}
@@ -241,8 +246,9 @@ func blindedFor(r Report, reader PlayerID, defenders map[PlayerID]bool) Report {
 }
 
 // sendBattleReports delivers a battle to every side, each seeing only what it could know. defenders are the human
-// players fighting on the defending side, so a supporter is never blinded against his own troops.
-func sendBattleReports(w World, to []PlayerID, r Report, defenders map[PlayerID]bool) {
+// players fighting on the defending side, so a supporter is never blinded against his own troops. attacker is the
+// attacking player: only his copy carries what his scouts saw.
+func sendBattleReports(w World, to []PlayerID, r Report, defenders map[PlayerID]bool, attacker PlayerID) {
 	for _, id := range to {
 		copy := blindedFor(r, id, defenders)
 		// Only the sender learns the auto-farm sent the troops.
@@ -252,6 +258,11 @@ func sendBattleReports(w World, to []PlayerID, r Report, defenders map[PlayerID]
 		if id != r.Target.OwnerID {
 			copy.QueueRefund = nil
 			copy.Defender.Research = nil
+		}
+		// Only the attacker's scouts bring intel back; the defender and the supporters see their own fight. A
+		// scouting mission's report is the intel itself, and reads as it always has.
+		if id != attacker && r.Type != "scout" && r.Type != "fieldScout" {
+			copy.Scout, copy.Scouts = nil, nil
 		}
 		w.AddReport(id, &copy)
 	}
@@ -296,6 +307,15 @@ func ResolveAttackArrival(w World, c *Command, target *Village) error {
 	})
 
 	attackerLost, defenderLost := result.AttackerLosses.Total(), result.DefenderLosses.Total()
+	// The scouts in a mixed army got through: they saw the village before the army looted or broke anything.
+	armyScoutsSaw := result.Scouts != nil && result.Scouts.Outcome == "attackerWon"
+	var scoutedBuildings Buildings
+	var scoutedResources Resources
+	if armyScoutsSaw {
+		scoutedBuildings = target.Buildings
+		scoutedResources = Resources{math.Floor(target.Resources.Wood), math.Floor(target.Resources.Clay),
+			math.Floor(target.Resources.Iron)}
+	}
 	targetOwner := target.OwnerID
 	A, D := humanID(w, PlayerID(attackerOwner)), humanOwner(w, target)
 	if A != "" {
@@ -384,7 +404,7 @@ func ResolveAttackArrival(w World, c *Command, target *Village) error {
 				Buildings: target.Buildings, Units: defenderUnits, Loyalty: target.Loyalty,
 			}
 		}
-		sendBattleReports(w, recipients, r, defenders)
+		sendBattleReports(w, recipients, r, defenders, A)
 		return nil
 	}
 
@@ -497,6 +517,9 @@ func ResolveAttackArrival(w World, c *Command, target *Village) error {
 			if in.Intel != nil {
 				scouted, lastHaul, lastHaulCapacity = in.Intel.Scouted, in.Intel.LastHaul, in.Intel.LastHaulCapacity
 			}
+			if armyScoutsSaw {
+				scouted = &Scouted{At: w.Now(), Buildings: scoutedBuildings, Resources: scoutedResources}
+			}
 			// An army cut loose from its village took nothing, so the last haul stays the one before it.
 			if !loose {
 				h := haul
@@ -508,6 +531,9 @@ func ResolveAttackArrival(w World, c *Command, target *Village) error {
 			var scoutedAt *int64
 			if in.FarmTargetFlags != nil {
 				scoutedAt = in.FarmTargetFlags.ScoutedAt
+			}
+			if armyScoutsSaw {
+				scoutedAt = ptrTo(w.Now())
 			}
 			in.FarmTargetFlags = &FarmTargetFlags{HasWall: result.WallAfter > 0, ScoutedAt: scoutedAt}
 			if result.Outcome == "attackerWon" && !conquered && !loose {
@@ -529,6 +555,11 @@ func ResolveAttackArrival(w World, c *Command, target *Village) error {
 		if conquered {
 			r.Type = "conquest"
 		}
+		if armyScoutsSaw {
+			r.Scouts = result.Scouts
+			r.Scout = &ScoutIntel{Buildings: scoutedBuildings, Resources: scoutedResources,
+				Units: defenderUnits, Loyalty: loyaltyBefore}
+		}
 		if result.Outcome == "attackerWon" && !conquered {
 			if loose {
 				r.NoHome = true
@@ -540,7 +571,7 @@ func ResolveAttackArrival(w World, c *Command, target *Village) error {
 		if c.Units[UNoble] > 0 {
 			r.LoyaltyBefore, r.LoyaltyAfter = ptrTo(loyaltyBefore), ptrTo(loyaltyAfter)
 		}
-		sendBattleReports(w, recipients, r, defenders)
+		sendBattleReports(w, recipients, r, defenders, A)
 	}
 
 	if D != "" && D != A && result.Outcome == "defenderWon" {

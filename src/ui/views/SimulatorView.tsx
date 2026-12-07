@@ -804,6 +804,34 @@ function SimulatorResult({ run }: { run: Run }) {
           columns={columns}
           scroller={keepScrollInStep}
         />
+        {result.scouts && !scouting && (
+          <ReportSection label={t("reports.scouts")}>
+            <div>
+              {result.scouts.outcome === "attackerWon"
+                ? t("reports.scoutsOk")
+                : t("reports.scoutsFail")}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {UNIT_IDS.some((u) => (result.scouts!.losses[u] ?? 0) > 0) ? (
+                <>
+                  <span>{t("reports.scoutsLosses")}</span>
+                  {UNIT_IDS.filter(
+                    (u) => (result.scouts!.losses[u] ?? 0) > 0,
+                  ).map((u) => (
+                    <span key={u} className="inline-flex items-center gap-0.5">
+                      <UnitIcon unit={u} size={14} />
+                      {formatNumber(result.scouts!.losses[u] ?? 0)}
+                    </span>
+                  ))}
+                </>
+              ) : (
+                <span className="text-muted">
+                  {t("reports.scoutsNoneLost")}
+                </span>
+              )}
+            </div>
+          </ReportSection>
+        )}
         {/* What the attack did to the village, in the report's own bars and its own wrapper. The simulator asks about
             the fight, not the loot, so there is no loot section; wall and building damage share one bar, as they do
             in a report. */}

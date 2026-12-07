@@ -242,6 +242,13 @@ export interface MarketReport {
   offers: number;
 }
 
+/** The scouts' own fight inside a mixed army, resolved as if they had been sent alone. */
+export interface ScoutResult {
+  outcome: "attackerWon" | "defenderWon";
+  losses: Partial<Record<UnitId, number>>;
+  survivors: Partial<Record<UnitId, number>>;
+}
+
 /** A village as a report remembers it; an empty name is the default one, worded by the client. */
 export interface ReportVillage {
   id: string;
@@ -273,6 +280,8 @@ export interface Report {
   defenderTroopsSeen?: boolean;
   /** Result of a successful scouting. */
   scout?: ScoutIntel;
+  /** The scouts' own fight inside a mixed army: they fight the defending scouts on their own. */
+  scouts?: ScoutResult;
   luck: number;
   morale: number;
   wallBefore: number;

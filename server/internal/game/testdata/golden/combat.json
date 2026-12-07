@@ -251,13 +251,14 @@
       "attackerLosses": {
         "axe": 65,
         "archer": 90,
-        "scout": 335,
         "mountedArcher": 371,
         "heavyCav": 212,
         "catapult": 399,
         "noble": 159
       },
-      "attackerSurvivors": {},
+      "attackerSurvivors": {
+        "scout": 335
+      },
       "defenderLosses": {
         "spear": 19,
         "sword": 146,
@@ -279,7 +280,14 @@
         "clay": 0,
         "iron": 0
       },
-      "haulCapacity": 0
+      "haulCapacity": 0,
+      "scouts": {
+        "outcome": "attackerWon",
+        "losses": {},
+        "survivors": {
+          "scout": 335
+        }
+      }
     }
   },
   {
@@ -461,16 +469,15 @@
       "morale": 0.6143053386360406,
       "attackerLosses": {
         "axe": 55,
-        "scout": 5,
-        "lightCav": 41,
+        "lightCav": 40,
         "mountedArcher": 51,
         "heavyCav": 3,
         "paladin": 11
       },
       "attackerSurvivors": {
         "axe": 220,
-        "scout": 24,
-        "lightCav": 161,
+        "scout": 29,
+        "lightCav": 162,
         "mountedArcher": 204,
         "heavyCav": 17,
         "paladin": 45
@@ -482,11 +489,18 @@
       "wallBefore": 5,
       "wallAfter": 5,
       "haul": {
-        "wood": 3948,
-        "clay": 16960,
-        "iron": 9722
+        "wood": 3959,
+        "clay": 17004,
+        "iron": 9747
       },
-      "haulCapacity": 30630
+      "haulCapacity": 30710,
+      "scouts": {
+        "outcome": "attackerWon",
+        "losses": {},
+        "survivors": {
+          "scout": 29
+        }
+      }
     }
   },
   {
@@ -693,7 +707,14 @@
         "clay": 0,
         "iron": 0
       },
-      "haulCapacity": 0
+      "haulCapacity": 0,
+      "scouts": {
+        "outcome": "defenderWon",
+        "losses": {
+          "scout": 343
+        },
+        "survivors": {}
+      }
     }
   },
   {
@@ -1129,22 +1150,21 @@
       "kind": "battle",
       "outcome": "attackerWon",
       "attackPower": 36359.969548123656,
-      "defensePower": 30340.32248652283,
+      "defensePower": 30340.322486522826,
       "luck": -0.03024790796916932,
       "morale": 0.841051755240187,
       "attackerLosses": {
         "spear": 131,
         "sword": 115,
-        "archer": 119,
-        "scout": 176,
+        "archer": 120,
         "lightCav": 40,
         "mountedArcher": 48
       },
       "attackerSurvivors": {
         "spear": 211,
         "sword": 188,
-        "archer": 194,
-        "scout": 285,
+        "archer": 193,
+        "scout": 461,
         "lightCav": 65,
         "mountedArcher": 79
       },
@@ -1157,11 +1177,18 @@
       "wallBefore": 9,
       "wallAfter": 9,
       "haul": {
-        "wood": 10700,
-        "clay": 3077,
-        "iron": 5408
+        "wood": 10694,
+        "clay": 3076,
+        "iron": 5405
       },
-      "haulCapacity": 19185
+      "haulCapacity": 19175,
+      "scouts": {
+        "outcome": "attackerWon",
+        "losses": {},
+        "survivors": {
+          "scout": 461
+        }
+      }
     }
   },
   {
@@ -1410,7 +1437,6 @@
       "morale": 0.7184564110590145,
       "attackerLosses": {
         "axe": 153,
-        "scout": 64,
         "lightCav": 124,
         "mountedArcher": 33,
         "heavyCav": 13,
@@ -1418,7 +1444,7 @@
       },
       "attackerSurvivors": {
         "axe": 324,
-        "scout": 134,
+        "scout": 198,
         "lightCav": 263,
         "mountedArcher": 70,
         "heavyCav": 29,
@@ -1438,7 +1464,14 @@
         "clay": 4947,
         "iron": 8291
       },
-      "haulCapacity": 33030
+      "haulCapacity": 33030,
+      "scouts": {
+        "outcome": "attackerWon",
+        "losses": {},
+        "survivors": {
+          "scout": 198
+        }
+      }
     }
   },
   {
@@ -1939,7 +1972,14 @@
         "clay": 0,
         "iron": 0
       },
-      "haulCapacity": 0
+      "haulCapacity": 0,
+      "scouts": {
+        "outcome": "defenderWon",
+        "losses": {
+          "scout": 269
+        },
+        "survivors": {}
+      }
     }
   },
   {
@@ -2105,7 +2145,6 @@
         "spear": 113,
         "sword": 339,
         "archer": 276,
-        "scout": 376,
         "lightCav": 141,
         "mountedArcher": 162,
         "heavyCav": 151,
@@ -2113,7 +2152,9 @@
         "paladin": 162,
         "noble": 455
       },
-      "attackerSurvivors": {},
+      "attackerSurvivors": {
+        "scout": 376
+      },
       "defenderLosses": {
         "archer": 96,
         "lightCav": 83,
@@ -2133,7 +2174,14 @@
         "clay": 0,
         "iron": 0
       },
-      "haulCapacity": 0
+      "haulCapacity": 0,
+      "scouts": {
+        "outcome": "attackerWon",
+        "losses": {},
+        "survivors": {
+          "scout": 376
+        }
+      }
     }
   },
   {
@@ -2472,15 +2520,16 @@
       "kind": "battle",
       "outcome": "defenderWon",
       "attackPower": 21854.251753374556,
-      "defensePower": 31401.689263726978,
+      "defensePower": 31401.68926372697,
       "luck": 0.13654042792040855,
       "morale": 1,
       "attackerLosses": {
         "sword": 47,
-        "scout": 47,
         "mountedArcher": 148
       },
-      "attackerSurvivors": {},
+      "attackerSurvivors": {
+        "scout": 47
+      },
       "defenderLosses": {
         "sword": 110,
         "axe": 12,
@@ -2500,7 +2549,14 @@
         "clay": 0,
         "iron": 0
       },
-      "haulCapacity": 0
+      "haulCapacity": 0,
+      "scouts": {
+        "outcome": "attackerWon",
+        "losses": {},
+        "survivors": {
+          "scout": 47
+        }
+      }
     }
   },
   {
@@ -2675,11 +2731,12 @@
         "spear": 412,
         "sword": 138,
         "archer": 53,
-        "scout": 35,
         "heavyCav": 235,
         "paladin": 326
       },
-      "attackerSurvivors": {},
+      "attackerSurvivors": {
+        "scout": 35
+      },
       "defenderLosses": {
         "sword": 67,
         "axe": 165,
@@ -2703,7 +2760,14 @@
         "clay": 0,
         "iron": 0
       },
-      "haulCapacity": 0
+      "haulCapacity": 0,
+      "scouts": {
+        "outcome": "attackerWon",
+        "losses": {},
+        "survivors": {
+          "scout": 35
+        }
+      }
     }
   },
   {
@@ -2862,12 +2926,13 @@
       "attackerLosses": {
         "spear": 155,
         "archer": 103,
-        "scout": 397,
         "lightCav": 271,
         "paladin": 411,
         "noble": 358
       },
-      "attackerSurvivors": {},
+      "attackerSurvivors": {
+        "scout": 397
+      },
       "defenderLosses": {
         "spear": 17,
         "sword": 113,
@@ -2885,7 +2950,14 @@
         "clay": 0,
         "iron": 0
       },
-      "haulCapacity": 0
+      "haulCapacity": 0,
+      "scouts": {
+        "outcome": "attackerWon",
+        "losses": {},
+        "survivors": {
+          "scout": 397
+        }
+      }
     }
   },
   {
@@ -3049,13 +3121,14 @@
       "attackerLosses": {
         "spear": 214,
         "axe": 273,
-        "scout": 379,
         "mountedArcher": 329,
         "ram": 347,
         "catapult": 107,
         "noble": 337
       },
-      "attackerSurvivors": {},
+      "attackerSurvivors": {
+        "scout": 379
+      },
       "defenderLosses": {
         "lightCav": 43,
         "mountedArcher": 35,
@@ -3075,7 +3148,14 @@
         "clay": 0,
         "iron": 0
       },
-      "haulCapacity": 0
+      "haulCapacity": 0,
+      "scouts": {
+        "outcome": "attackerWon",
+        "losses": {},
+        "survivors": {
+          "scout": 379
+        }
+      }
     }
   },
   {
@@ -3231,14 +3311,14 @@
       "morale": 0.8108660704689099,
       "attackerLosses": {
         "axe": 2,
-        "scout": 2,
+        "scout": 497,
+        "catapult": 1,
         "paladin": 2
       },
       "attackerSurvivors": {
         "axe": 415,
-        "scout": 495,
         "heavyCav": 254,
-        "catapult": 297,
+        "catapult": 296,
         "paladin": 382,
         "noble": 127
       },
@@ -3259,7 +3339,14 @@
         "clay": 12453,
         "iron": 30001
       },
-      "haulCapacity": 55050
+      "haulCapacity": 55050,
+      "scouts": {
+        "outcome": "defenderWon",
+        "losses": {
+          "scout": 497
+        },
+        "survivors": {}
+      }
     }
   },
   {
@@ -3538,11 +3625,12 @@
         "sword": 227,
         "axe": 75,
         "archer": 423,
-        "scout": 107,
         "lightCav": 466,
         "ram": 459
       },
-      "attackerSurvivors": {},
+      "attackerSurvivors": {
+        "scout": 107
+      },
       "defenderLosses": {
         "lightCav": 12,
         "heavyCav": 16,
@@ -3560,7 +3648,14 @@
         "clay": 0,
         "iron": 0
       },
-      "haulCapacity": 0
+      "haulCapacity": 0,
+      "scouts": {
+        "outcome": "attackerWon",
+        "losses": {},
+        "survivors": {
+          "scout": 107
+        }
+      }
     }
   },
   {
@@ -3821,13 +3916,13 @@
       "kind": "battle",
       "outcome": "attackerWon",
       "attackPower": 182818.6215448096,
-      "defensePower": 131352.9174388629,
+      "defensePower": 131352.91743886293,
       "luck": -0.0006214071763679385,
       "morale": 0.7520062854280695,
       "attackerLosses": {
         "spear": 8,
         "sword": 36,
-        "scout": 92,
+        "scout": 303,
         "lightCav": 111,
         "mountedArcher": 133,
         "heavyCav": 128,
@@ -3837,7 +3932,6 @@
       "attackerSurvivors": {
         "spear": 19,
         "sword": 85,
-        "scout": 211,
         "lightCav": 251,
         "mountedArcher": 301,
         "heavyCav": 292,
@@ -3865,7 +3959,14 @@
         "clay": 532,
         "iron": 20494
       },
-      "haulCapacity": 51480
+      "haulCapacity": 51480,
+      "scouts": {
+        "outcome": "defenderWon",
+        "losses": {
+          "scout": 303
+        },
+        "survivors": {}
+      }
     }
   },
   {
@@ -4047,7 +4148,14 @@
         "clay": 0,
         "iron": 0
       },
-      "haulCapacity": 0
+      "haulCapacity": 0,
+      "scouts": {
+        "outcome": "defenderWon",
+        "losses": {
+          "scout": 427
+        },
+        "survivors": {}
+      }
     }
   },
   {
@@ -4222,7 +4330,14 @@
         "clay": 19183,
         "iron": 37527
       },
-      "haulCapacity": 71360
+      "haulCapacity": 71360,
+      "scouts": {
+        "outcome": "attackerWon",
+        "losses": {},
+        "survivors": {
+          "scout": 375
+        }
+      }
     }
   },
   {
@@ -4298,13 +4413,14 @@
       "attackerLosses": {
         "spear": 210,
         "axe": 121,
-        "scout": 133,
         "lightCav": 119,
         "heavyCav": 6,
         "paladin": 131,
         "noble": 229
       },
-      "attackerSurvivors": {},
+      "attackerSurvivors": {
+        "scout": 133
+      },
       "defenderLosses": {
         "sword": 3,
         "lightCav": 23,
@@ -4326,7 +4442,14 @@
         "clay": 0,
         "iron": 0
       },
-      "haulCapacity": 0
+      "haulCapacity": 0,
+      "scouts": {
+        "outcome": "attackerWon",
+        "losses": {},
+        "survivors": {
+          "scout": 133
+        }
+      }
     }
   },
   {
@@ -4396,10 +4519,11 @@
       "attackerLosses": {
         "axe": 43,
         "archer": 244,
-        "scout": 202,
         "mountedArcher": 260
       },
-      "attackerSurvivors": {},
+      "attackerSurvivors": {
+        "scout": 202
+      },
       "defenderLosses": {
         "spear": 41,
         "heavyCav": 26,
@@ -4417,7 +4541,14 @@
         "clay": 0,
         "iron": 0
       },
-      "haulCapacity": 0
+      "haulCapacity": 0,
+      "scouts": {
+        "outcome": "attackerWon",
+        "losses": {},
+        "survivors": {
+          "scout": 202
+        }
+      }
     }
   },
   {
@@ -4600,7 +4731,14 @@
         "clay": 1355,
         "iron": 5025
       },
-      "haulCapacity": 11930
+      "haulCapacity": 11930,
+      "scouts": {
+        "outcome": "attackerWon",
+        "losses": {},
+        "survivors": {
+          "scout": 16
+        }
+      }
     }
   },
   {
@@ -5414,13 +5552,14 @@
       "morale": 0.5262990944553166,
       "attackerLosses": {
         "archer": 391,
-        "scout": 117,
         "heavyCav": 360,
         "ram": 345,
         "catapult": 243,
         "noble": 238
       },
-      "attackerSurvivors": {},
+      "attackerSurvivors": {
+        "scout": 117
+      },
       "defenderLosses": {
         "heavyCav": 169
       },
@@ -5434,7 +5573,14 @@
         "clay": 0,
         "iron": 0
       },
-      "haulCapacity": 0
+      "haulCapacity": 0,
+      "scouts": {
+        "outcome": "attackerWon",
+        "losses": {},
+        "survivors": {
+          "scout": 117
+        }
+      }
     }
   },
   {

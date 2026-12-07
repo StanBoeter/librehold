@@ -136,6 +136,33 @@ func TestCombatDetails(t *testing.T) {
 		}
 	})
 
+	t.Run("scouts with other troops fight the defending scouts on their own", func(t *testing.T) {
+		alone := ResolveBattle(battleInput(battleOpts{attacker: UnitCounts{UScout: 500}, defender: UnitCounts{UScout: 100}}))
+		mixed := ResolveBattle(battleInput(battleOpts{attacker: UnitCounts{UScout: 500, UAxe: 10},
+			defender: UnitCounts{UScout: 100, USpear: 5000}}))
+		if mixed.Kind != "battle" || mixed.Outcome != "defenderWon" || mixed.AttackerLosses[UAxe] != 10 {
+			t.Fatalf("the army lost: %+v", mixed)
+		}
+		if mixed.Scouts == nil || mixed.Scouts.Outcome != "attackerWon" {
+			t.Fatalf("scouts in a mixed army = %+v", mixed.Scouts)
+		}
+		// The 5000 spears never touch the scouts: they lose exactly what they would have lost alone.
+		if mixed.AttackerLosses[UScout] != alone.AttackerLosses[UScout] || mixed.AttackerLosses[UScout] == 500 {
+			t.Fatalf("scout losses alone %d, mixed %d", alone.AttackerLosses[UScout], mixed.AttackerLosses[UScout])
+		}
+		if mixed.AttackerSurvivors[UScout] != 500-mixed.AttackerLosses[UScout] {
+			t.Fatalf("survivors %d", mixed.AttackerSurvivors[UScout])
+		}
+	})
+
+	t.Run("scouts do not shield the rest of the army from losses", func(t *testing.T) {
+		withScouts := ResolveBattle(battleInput(battleOpts{attacker: UnitCounts{UAxe: 100, UScout: 50}, defender: UnitCounts{USpear: 500}}))
+		without := ResolveBattle(battleInput(battleOpts{attacker: UnitCounts{UAxe: 100}, defender: UnitCounts{USpear: 500}}))
+		if withScouts.AttackerLosses[UAxe] != without.AttackerLosses[UAxe] {
+			t.Fatalf("axemen lost %d with scouts, %d without", withScouts.AttackerLosses[UAxe], without.AttackerLosses[UAxe])
+		}
+	})
+
 	t.Run("scouting: succeeds when scouts > 2× defenders, otherwise they die; the defender takes no losses", func(t *testing.T) {
 		ok := ResolveBattle(battleInput(battleOpts{attacker: UnitCounts{UScout: 10}, defender: UnitCounts{UScout: 3, USpear: 500}}))
 		if ok.Kind != "scout" || ok.Outcome != "attackerWon" || ok.DefenderLosses.Total() != 0 ||

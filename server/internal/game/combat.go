@@ -49,6 +49,16 @@ type BattleResult struct {
 	QueueRefund  *Resources `json:"queueRefund,omitempty"`
 	Haul         Resources  `json:"haul"`
 	HaulCapacity float64    `json:"haulCapacity"`
+	// Scouts is the scouts' own fight inside a larger army, resolved as if they had been sent alone.
+	Scouts *ScoutResult `json:"scouts,omitempty"`
+}
+
+// ScoutResult is the scouts' part of a mixed army: their fight against the defending scouts, exactly as if they had
+// been sent by themselves.
+type ScoutResult struct {
+	Outcome   string     `json:"outcome"`
+	Losses    UnitCounts `json:"losses"`
+	Survivors UnitCounts `json:"survivors"`
 }
 
 func IsScoutMission(u UnitCounts) bool {
@@ -202,28 +212,51 @@ func defensePowerOf(side BattleSide) (general, cavalry, archer float64) {
 func resolveScout(in BattleInput) BattleResult {
 	att := float64(in.Attacker.Units[UScout])
 	def := float64(in.Defender.Units[UScout]) * CombatBalance.ScoutDefenseFactor
-	res := BattleResult{
-		Kind: "scout", AttackPower: att, DefensePower: def, Morale: in.Morale,
+	outcome, losses, survivors := scoutFight(in.Attacker.Units, in.Defender.Units)
+	return BattleResult{
+		Kind: "scout", Outcome: outcome, AttackPower: att, DefensePower: def, Morale: in.Morale,
+		AttackerLosses: losses, AttackerSurvivors: survivors,
 		DefenderSurvivors: in.Defender.Units, WallBefore: in.Defender.Wall, WallAfter: in.Defender.Wall,
 	}
+}
+
+// scoutFight is a scouting run on its own: the scouts meet only the defending scouts, each of which counts
+// ScoutDefenseFactor times. If they are stronger they get through, losing some; otherwise every scout dies. The
+// defender loses nothing either way.
+func scoutFight(scouts, defenders UnitCounts) (outcome string, losses, survivors UnitCounts) {
+	att := float64(scouts[UScout])
+	def := float64(defenders[UScout]) * CombatBalance.ScoutDefenseFactor
 	if att > def {
 		ratio := 0.0
 		if def > 0 {
 			ratio = math.Pow(def/att, CombatBalance.LossExponent)
 		}
-		res.Outcome = "attackerWon"
-		res.AttackerLosses, res.AttackerSurvivors = DistributeLosses(in.Attacker.Units, ratio)
-		return res
+		losses, survivors = DistributeLosses(scouts, ratio)
+		return "attackerWon", losses, survivors
 	}
-	res.Outcome = "defenderWon"
-	res.AttackerLosses = in.Attacker.Units
-	return res
+	return "defenderWon", scouts, UnitCounts{}
 }
 
+// ResolveBattle fights an army against a village. Scouts are always handled as scouts, even in a mixed army: they
+// fight the defending scouts on their own, exactly as if they had been sent by themselves, and the rest of the army
+// fights as if they were not there. They are the only unit whose losses do not depend on the rest of the army.
 func ResolveBattle(in BattleInput) BattleResult {
 	if IsScoutMission(in.Attacker.Units) {
 		return resolveScout(in)
 	}
+	scouts := in.Attacker.Units[UScout]
+	if scouts == 0 {
+		return resolveArmy(in)
+	}
+	outcome, scoutLosses, scoutSurvivors := scoutFight(UnitCounts{UScout: scouts}, in.Defender.Units)
+	in.Attacker.Units[UScout] = 0
+	res := resolveArmy(in)
+	res.Scouts = &ScoutResult{Outcome: outcome, Losses: scoutLosses, Survivors: scoutSurvivors}
+	res.AttackerLosses[UScout], res.AttackerSurvivors[UScout] = scoutLosses[UScout], scoutSurvivors[UScout]
+	return res
+}
+
+func resolveArmy(in BattleInput) BattleResult {
 	ap := attackPowerOf(in.Attacker)
 	attackEff := ap.total * (1 + in.Luck) * in.Morale
 	shareInf, shareCav, shareArch := 1.0, 0.0, 0.0
