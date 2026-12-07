@@ -565,6 +565,54 @@ func TestBattleIntegration(t *testing.T) {
 		}
 	})
 
+	t.Run("a scout in a mixed army scouts the village it attacks", func(t *testing.T) {
+		cfg := gametest.TestConfig()
+		cfg.BeginnerProtectionDays = 0
+		w, v1 := gametest.NewWorldWithHuman(101, cfg)
+		v2, err := game.JoinHuman(w, "h2", "Defender", 2, game.QuadrantRandom)
+		if err != nil {
+			t.Fatal(err)
+		}
+		v1.Units[game.UScout], v1.Units[game.UAxe] = 100, 100
+		v2.Units[game.USpear] = 5
+		c := mustSend(t, w, v1, v2.X, v2.Y, game.UnitCounts{game.UScout: 100, game.UAxe: 100}, "attack")
+		advance(t, w, c.ArrivesAt)
+		rep := w.ReportsOf("h1")[0]
+		in := w.Intel("h1", c.TargetID)
+		if rep.Type != "attack" || rep.Scouts == nil || rep.Scouts.Outcome != "attackerWon" ||
+			rep.Scout == nil || rep.Scout.Buildings[game.BMain] == 0 {
+			t.Fatalf("mixed attack report %+v", rep)
+		}
+		if in.Intel.Scouted == nil || *in.FarmTargetFlags.ScoutedAt != c.ArrivesAt {
+			t.Fatalf("intel %+v", in)
+		}
+		// Only the attacker's copy carries what the scouts saw; the defender sees the fight and nothing more.
+		def := w.ReportsOf("h2")
+		if len(def) != 1 || def[0].Scout != nil || def[0].Scouts != nil {
+			t.Fatalf("defender report %+v", def)
+		}
+		if w.Intel("h2", c.TargetID) != nil {
+			t.Fatal("the defender got intel on its own village")
+		}
+	})
+
+	t.Run("a mixed army's scouts lose exactly what they would have lost alone", func(t *testing.T) {
+		send := func(units game.UnitCounts) *game.Report {
+			w, v := gametest.NewTestWorld(101)
+			v.Units = game.Units(units)
+			tx, ty := nearestBarbarianTile(w, v)
+			c := mustSend(t, w, v, tx, ty, units, "attack")
+			advance(t, w, c.ArrivesAt)
+			return w.ReportsOf("h1")[0]
+		}
+		alone := send(game.UnitCounts{game.UScout: 40})
+		mixed := send(game.UnitCounts{game.UScout: 40, game.UAxe: 30})
+		if mixed.Scouts == nil || alone.Attacker.Losses[game.UScout] != mixed.Scouts.Losses[game.UScout] ||
+			mixed.Scouts.Survivors[game.UScout] != 40-mixed.Scouts.Losses[game.UScout] {
+			t.Fatalf("alone %+v mixed %+v", alone, mixed.Scouts)
+		}
+	})
+
 	t.Run("offline: one jump vs 1000 steps with battles gives identical state", func(t *testing.T) {
 		build := func() *gametest.MemWorld {
 			w, v := gametest.NewTestWorld(202)

@@ -219,7 +219,7 @@ func onFieldEvent(w World, id string) error {
 		}
 		if A != "" {
 			sendReports(w, []PlayerID{A}, Report{Time: w.Now(), Type: fieldReportType(c.Intercept.Scout), OriginID: homeID,
-				Origin: armyVillage(w, c, homeID), Attacker: ReportSide{Units: c.Units}, Outcome: "defenderWon", Field: field})
+				Origin: armyVillage(w, c, homeID), Attacker: ReportSide{Units: c.Units}, Outcome: "defenderWon", Field: field}, A)
 		}
 		if !loose {
 			ReturnFromPoint(w, at, homeID, c.Units, nil)
@@ -260,6 +260,11 @@ func onFieldEvent(w World, id string) error {
 		}
 	} else {
 		r.Defender = ReportSide{Units: before, Losses: result.DefenderLosses}
+		// The scouts in a mixed army saw the enemy army as it was before the fight.
+		if result.Scouts != nil && result.Scouts.Outcome == "attackerWon" {
+			r.Scouts = result.Scouts
+			r.Scout = &ScoutIntel{Units: before}
+		}
 		survivors := result.DefenderSurvivors
 		if target.Haul != nil {
 			keep, take := SplitLoot(*target.Haul, haulCapacity(survivors), haulCapacity(result.AttackerSurvivors))
@@ -309,7 +314,7 @@ func onFieldEvent(w World, id string) error {
 			to = append(to, p)
 		}
 	}
-	sendReports(w, to, r)
+	sendReports(w, to, r, A)
 	if result.AttackerSurvivors.Total() > 0 && !loose {
 		ReturnFromPoint(w, at, homeID, result.AttackerSurvivors, captured)
 	}

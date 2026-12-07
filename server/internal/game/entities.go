@@ -178,6 +178,7 @@ type Report struct {
 	Attacker       ReportSide      `json:"attacker"`
 	Defender       ReportSide      `json:"defender"`
 	Scout          *ScoutIntel     `json:"scout,omitempty"`
+	Scouts         *ScoutResult    `json:"scouts,omitempty"` // the scouts' own fight inside a mixed army
 	Luck           float64         `json:"luck"`
 	Morale         float64         `json:"morale"`
 	WallBefore     int             `json:"wallBefore"`
