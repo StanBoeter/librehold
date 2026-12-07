@@ -35,6 +35,19 @@ const ANSWER = {
   wallAfter: 3,
 };
 
+/** The answer to an attack that carried scouts, shaped like the server's own ResolveBattle result: the army lost every
+ * swordsman, and the scouts, fighting on their own, got through without a loss. */
+const MIXED_ANSWER = {
+  ...ANSWER,
+  outcome: "defenderWon",
+  attackerLosses: { sword: 500, scout: 0 },
+  attackerSurvivors: { scout: 100 },
+  defenderLosses: { spear: 281 },
+  wallBefore: 0,
+  wallAfter: 0,
+  scouts: { outcome: "attackerWon", losses: {}, survivors: { scout: 100 } },
+};
+
 /** The answer to a scouting mission, shaped like the server's own resolveScout result. */
 const SCOUT_ANSWER = {
   kind: "scout",
@@ -140,6 +153,41 @@ describe("the battle simulator", () => {
     expect(document.getElementById("sim-catapult")).toBe(null);
     fireInput(atk("catapult"), "5");
     expect(document.getElementById("sim-catapult")).not.toBe(null);
+  });
+
+  it("shows a mixed army's scouts as their own fight, and hides it when the scouts went alone", async () => {
+    await boot({
+      "POST /api/v1/worlds/1/simulate": () => ({
+        status: 200,
+        body: MIXED_ANSWER,
+      }),
+    });
+    render(<SimulatorTab />);
+    // A scout beside a swordsman is still a scout: the server resolves its fight on its own and answers with it.
+    fireInput(atk("sword"), "500");
+    fireInput(atk("scout"), "100");
+    screen.getByRole("button", { name: "Simulate" }).click();
+    expect(await screen.findByText("The defender wins")).toBeTruthy();
+    expect(screen.getByText("Scouts:")).toBeTruthy();
+    expect(
+      screen.getByText("they got through and saw the village"),
+    ).toBeTruthy();
+    expect(screen.getByText("No scouts lost.")).toBeTruthy();
+
+    // A scouting mission's answer is the intel itself, so the result line already says it and the section would only
+    // repeat it. The same rule the report follows.
+    cleanup();
+    await boot({
+      "POST /api/v1/worlds/1/simulate": () => ({
+        status: 200,
+        body: SCOUT_ANSWER,
+      }),
+    });
+    render(<SimulatorTab />);
+    fireInput(atk("scout"), "10");
+    screen.getByRole("button", { name: "Simulate" }).click();
+    await screen.findByText("Scouting failed");
+    expect(screen.queryByText("Scouts:")).toBe(null);
   });
 
   it("draws every unit column unless the reports were asked to narrow them", async () => {

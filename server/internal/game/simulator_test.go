@@ -189,6 +189,34 @@ func TestSimulateBattleResolvesScoutsByTheScoutRule(t *testing.T) {
 	}
 }
 
+// The simulator has to show a mixed army's scouts losing what they would lose alone, because that is the rule a real
+// attack follows. A simulator that spread the army's losses over them would answer a fight the player cannot send.
+func TestSimulateBattleShowsAMixedArmysScoutsAsTheyWouldFightAlone(t *testing.T) {
+	attacker := UnitCounts{UScout: 100, USword: 300}
+	defender := UnitCounts{UScout: 40, USpear: 10_000}
+	got := SimulateBattle(simInput(attacker, defender, 0, 0), "normal")
+	alone := SimulateBattle(simInput(UnitCounts{UScout: 100}, UnitCounts{UScout: 40}, 0, 0), "normal")
+
+	if got.Scouts == nil {
+		t.Fatal("a mixed army's scouts were not reported at all")
+	}
+	if got.Scouts.Outcome != alone.Outcome {
+		t.Fatalf("the scouts %s inside a mixed army, %s alone", got.Scouts.Outcome, alone.Outcome)
+	}
+	// Their own fight, not a share of the army's: the same losses as the scouting mission beside it.
+	if got.Scouts.Losses[UScout] != alone.AttackerLosses[UScout] ||
+		got.AttackerLosses[UScout] != alone.AttackerLosses[UScout] {
+		t.Fatalf("scouts lost %d of %d inside the army, %d alone",
+			got.Scouts.Losses[UScout], got.AttackerLosses[UScout], alone.AttackerLosses[UScout])
+	}
+	// And they do not stand in for the rest of the army: the swordsmen lose exactly what an army of swordsmen loses.
+	armyOnly := SimulateBattle(simInput(UnitCounts{USword: 300}, defender, 0, 0), "normal")
+	if got.AttackerLosses[USword] != armyOnly.AttackerLosses[USword] {
+		t.Fatalf("the swordsmen lost %d with scouts alongside, %d without them",
+			got.AttackerLosses[USword], armyOnly.AttackerLosses[USword])
+	}
+}
+
 // The simulator answers the fight, not the loot: a side carries no resources, so there is never a haul to show.
 func TestSimulateBattleHasNoHaul(t *testing.T) {
 	got := SimulateBattle(simInput(UnitCounts{USword: 500}, UnitCounts{USpear: 10}, 0, 0), "normal")
