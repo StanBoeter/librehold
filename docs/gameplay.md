@@ -114,7 +114,8 @@ and marches in progress finish at their own times.
 - Scouts are always handled as scouts. In a mixed army they fight the defending scouts on their own, exactly as if
   they had been sent by themselves: the rest of the army neither adds to their losses nor protects them, and if
   they get through they bring back the village as it was before the army hit it. The same holds for scouts sent
-  into a field battle.
+  into a field battle. This is about the scouts an attack carries; the scouts kept at home are ordinary defenders,
+  so an army that brings none still kills them along with the rest of the garrison.
 - Last village "protected": nobles lower loyalty to 1 at most. "Can be lost": the player is out, and a human starts
   over at the edge of the world (without coins).
 - The admin can pause a world: world time stands still and players see the banner "The world is paused by the

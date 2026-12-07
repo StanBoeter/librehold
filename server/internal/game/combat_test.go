@@ -163,6 +163,25 @@ func TestCombatDetails(t *testing.T) {
 		}
 	})
 
+	t.Run("the defending scouts stand in the garrison and die with it", func(t *testing.T) {
+		// An army that never sent a scout still kills the scouts kept at home: they are defending troops like any
+		// other, and only the attacking scouts got a fight of their own.
+		r := ResolveBattle(battleInput(battleOpts{attacker: UnitCounts{UAxe: 300},
+			defender: UnitCounts{USpear: 2000, UScout: 40}}))
+		if r.DefenderLosses[UScout] == 0 {
+			t.Fatalf("the defending scouts took no losses: %+v", r.DefenderLosses)
+		}
+		if r.Scouts != nil {
+			t.Fatalf("an army without scouts reported a scout fight: %+v", r.Scouts)
+		}
+		// The same garrison with and without its scouts loses the same spearmen, so the scouts are not a shield
+		// either: they only add their own defence, as every unit does.
+		bare := ResolveBattle(battleInput(battleOpts{attacker: UnitCounts{UAxe: 300}, defender: UnitCounts{USpear: 2000}}))
+		if r.DefenderLosses[USpear] > bare.DefenderLosses[USpear] {
+			t.Fatalf("spearmen lost %d beside scouts, %d alone", r.DefenderLosses[USpear], bare.DefenderLosses[USpear])
+		}
+	})
+
 	t.Run("scouting: succeeds when scouts > 2× defenders, otherwise they die; the defender takes no losses", func(t *testing.T) {
 		ok := ResolveBattle(battleInput(battleOpts{attacker: UnitCounts{UScout: 10}, defender: UnitCounts{UScout: 3, USpear: 500}}))
 		if ok.Kind != "scout" || ok.Outcome != "attackerWon" || ok.DefenderLosses.Total() != 0 ||

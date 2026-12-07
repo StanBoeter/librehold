@@ -256,6 +256,9 @@ func ResolveBattle(in BattleInput) BattleResult {
 	return res
 }
 
+// resolveArmy fights the army without the scouts of a mixed army, which fought their own fight already. The defending
+// scouts are not a separate side: they stand in the wall's garrison like every other unit, so the army's losses fall
+// on them as they do on the spearmen beside them.
 func resolveArmy(in BattleInput) BattleResult {
 	ap := attackPowerOf(in.Attacker)
 	attackEff := ap.total * (1 + in.Luck) * in.Morale
