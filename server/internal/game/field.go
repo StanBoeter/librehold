@@ -6,7 +6,8 @@ import (
 )
 
 // Field battles: an army sent to meet another on the road. It marches to a meeting point fixed when it is sent
-// and resolves there in a "field:" event, against whatever is left of the army it went after.
+// and resolves there in a "field:" event, against whatever is left of the army it went after. There is no wall or
+// village base defence on the road, so both sides fight with their attack power.
 
 // InterceptCheck says whether an interception can go, and when and where it would meet its target.
 type InterceptCheck struct {
@@ -243,6 +244,7 @@ func onFieldEvent(w World, id string) error {
 		Attacker: BattleSide{Units: c.Units, Research: attackerResearch},
 		Defender: BattleDefender{BattleSide: BattleSide{Units: before, Research: defenderResearch}},
 		Luck:     luck, Morale: CombatBalance.MoraleVsBarbarian, Rng: rng, LossMode: w.Config().BattleLosses,
+		Field: true,
 	}
 	var result BattleResult
 	if c.Intercept.Scout || IsScoutMission(c.Units) {

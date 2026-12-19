@@ -246,15 +246,17 @@ try {
     '[data-army-card] input[aria-label="Light cavalryman"]',
   );
   await cav.click({ count: 3 });
-  // A handful, so the spearmen survive the meeting and still reach the village.
-  await cav.type("5");
+  // A few, so the spearmen survive the meeting and still reach the village.
+  await cav.type("2");
   await a.locator("[data-army-card] ::-p-text(Send)").click();
+  // Every horseman dies, so the interceptor's own report hides the enemy side. The intercepted army's copy keeps
+  // both sides, which is what the guide's field report picture should show.
   await openReport(
-    a,
+    b,
     home.worldId,
     (r) => r.type === "field" && !r.field?.missed,
   );
-  await guide("scouting-field-report", a);
+  await guide("scouting-field-report", b);
 
   // The report: whatever is left of the attack reaches the village.
   await openReport(a, home.worldId, (r) => r.type === "attack" && at(home)(r));

@@ -83,7 +83,7 @@ func TestFieldBattleBetweenGuests(t *testing.T) {
 		a.state(wid)
 	}
 
-	// Strong enough against cavalry (about 1500) to outlive the bystander's horsemen (650) and be turned back.
+	// Strong enough in attack (7250) to outlive the bystander's horsemen (650) and be turned back.
 	a.ok("POST", wpath(wid, "/orders/send"), map[string]any{"originId": home.ID, "x": target.X, "y": target.Y,
 		"type": "attack", "units": game.UnitCounts{game.UAxe: 100, game.ULightCav: 25}}, nil)
 	var attack *app.CommandView

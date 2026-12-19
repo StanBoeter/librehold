@@ -410,7 +410,7 @@ func TestLooseArmyFightsWithTheResearchItLeftWith(t *testing.T) {
 		lost := func(level int) int {
 			f := newFieldWorld(t)
 			f.a.Research[game.ULightCav] = level
-			c, err := game.SendIntercept(f.w, "h1", f.a.ID, f.attack.ID, game.UnitCounts{game.ULightCav: 10}, false)
+			c, err := game.SendIntercept(f.w, "h1", f.a.ID, f.attack.ID, game.UnitCounts{game.ULightCav: 50}, false)
 			if err != nil {
 				t.Fatal(err)
 			}

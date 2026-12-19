@@ -33,6 +33,13 @@ export async function playAsGuest(browser, baseUrl, viewport) {
   await page.setCookie({ name: "lang", value: "en", url: baseUrl });
   await page.goto(baseUrl, { waitUntil: "networkidle0" });
   await page.locator("button.cta:not([disabled])").click();
+  // Play now opens the village directly when it starts a game, or the list of running games to pick one from.
+  const picker = await page
+    .waitForSelector(".game-list table tbody tr .actions button", {
+      timeout: 5_000,
+    })
+    .catch(() => null);
+  if (picker) await picker.click();
   await page.waitForSelector("svg.scene[role=img]", { timeout: 30_000 });
   const skip = await page
     .waitForSelector("::-p-text(Skip tutorial)", { timeout: 5_000 })
