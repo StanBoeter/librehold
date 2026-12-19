@@ -41,6 +41,20 @@ func meet(t *testing.T, f *fieldWorld, u game.UnitCounts, scout bool) *game.Comm
 	return c
 }
 
+func TestFieldBattleUsesAttackOnBothSides(t *testing.T) {
+	f := newFieldWorld(t)
+	f.a.Units[game.UAxe] = 25
+	meet(t, f, game.UnitCounts{game.UAxe: 25}, false)
+	target := f.w.Command(f.attack.ID)
+	if target == nil {
+		t.Fatal("the marching army was destroyed")
+	}
+	if target.Units[game.UAxe] <= 70 {
+		t.Fatalf("the marching axes took %d losses; a field battle should compare attack with attack, not attack with defence",
+			100-target.Units[game.UAxe])
+	}
+}
+
 func TestFieldBattleTargetSurvivesHit(t *testing.T) {
 	f := newFieldWorld(t)
 	f.a.Units[game.UAxe] = 10

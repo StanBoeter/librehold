@@ -148,7 +148,7 @@
           },
           "field": {
             "title": "Meeting an army on the road",
-            "body": "Scout and Attack in the field send your troops to meet an army on its road. The game works out the meeting point when you send them and shows when they will get there; if your troops are too slow to catch it, it tells you so straight away.\n\nA field scout works like scouting a village, against the scouts in that army, and shows exactly what marches in it. A guess like “hetman?” becomes a fact.\n\nA field battle is fought without a wall, because there is none on a road. That makes it the cheapest moment to hit an army: a handful of horsemen can destroy a column of axemen and its hetman before it ever reaches your village. Axemen defend badly against cavalry, and in the open nothing helps them.\n\nIf the army you hit was carrying loot, its survivors keep what they can carry, your survivors take what is left up to what they can carry, and the rest is lost on the road. If the army has turned back or arrived before your troops get there, they find nothing and come home."
+            "body": "Scout and Attack in the field send your troops to meet an army on its road. The game works out the meeting point when you send them and shows when they will get there; if your troops are too slow to catch it, it tells you so straight away.\n\nA field scout works like scouting a village, against the scouts in that army, and shows exactly what marches in it. A guess like “hetman?” becomes a fact.\n\nA field battle has no wall or village base defence. Both sides use attack power alone: defence stats count for nothing, so the stronger force wins. A few horsemen cannot stop a column of axemen, who hit back with full attack; scout and match what marches. Spearmen count only their weak attack, not defence against cavalry.\n\nIf the army you hit was carrying loot, its survivors keep what they can carry, your survivors take what is left up to what they can carry, and the rest is lost on the road. If the army has turned back or arrived before your troops get there, they find nothing and come home."
           },
           "turnBack": {
             "title": "Turning back",
@@ -165,8 +165,8 @@
             "caption": "Click an army on the map to see where it is going, when it arrives and what it looks like, then scout it or attack it in the field."
           },
           "scouting-field-report": {
-            "alt": "A field battle report: a handful of light cavalry beat a column of axemen with a hetman on the road.",
-            "caption": "Caught on the road with no wall to hide behind, a hetman attack loses everything to a few horsemen."
+            "alt": "A field battle report: a force sent to intercept meets a marching army on the road.",
+            "caption": "On the road there is no wall and no village base defence: both sides fight with attack power alone."
           }
         }
       },

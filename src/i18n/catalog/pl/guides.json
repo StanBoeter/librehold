@@ -148,7 +148,7 @@
           },
           "field": {
             "title": "Spotkanie w polu",
-            "body": "Przyciski Zwiad i Atak w polu wysyłają wojsko na spotkanie armii w drodze. Gra wylicza miejsce spotkania w chwili wysłania i pokazuje, kiedy wojsko tam dotrze; jeśli jest za wolne, żeby ją dogonić, mówi to od razu.\n\nZwiad w polu działa jak zwiad wioski, przeciw zwiadowcom w tej armii, i pokazuje dokładnie, co w niej maszeruje. Domysł „hetman?” zamienia się w pewność.\n\nBitwa w polu toczy się bez muru, bo na drodze go nie ma. To najtańszy moment, żeby uderzyć w armię: garstka jeźdźców potrafi rozbić kolumnę toporników razem z hetmanem, zanim ta w ogóle dotrze do twojej wioski. Topornicy słabo bronią się przed kawalerią, a w otwartym polu nic im nie pomoże.\n\nJeśli trafiona armia niosła łup, jej ocalali zatrzymują tyle, ile udźwigną, twoi ocalali zabierają resztę do granic własnego udźwigu, a to, co zostanie, przepada na drodze. Jeśli armia zawróciła albo dotarła na miejsce, zanim twoje wojsko zdążyło, nikogo nie zastaje i wraca do domu."
+            "body": "Przyciski Zwiad i Atak w polu wysyłają wojsko na spotkanie armii w drodze. Gra wylicza miejsce spotkania w chwili wysłania i pokazuje, kiedy wojsko tam dotrze; jeśli jest za wolne, żeby ją dogonić, mówi to od razu.\n\nZwiad w polu działa jak zwiad wioski, przeciw zwiadowcom w tej armii, i pokazuje dokładnie, co w niej maszeruje. Domysł „hetman?” zamienia się w pewność.\n\nBitwa w polu toczy się bez muru i bez obrony wioski. Obie strony walczą wyłącznie siłą ataku: statystyki obrony jednostek nie mają znaczenia, więc wygrywa silniejsza strona. Garstka jeźdźców nie zatrzyma kolumny toporników, bo topornicy biją z pełną siłą ataku; najpierw zrób zwiad, potem wyrównaj to, co maszeruje. Włócznicy liczą się tylko słabym atakiem, a nie obroną przed kawalerią.\n\nJeśli trafiona armia niosła łup, jej ocalali zatrzymują tyle, ile udźwigną, twoi ocalali zabierają resztę do granic własnego udźwigu, a to, co zostanie, przepada na drodze. Jeśli armia zawróciła albo dotarła na miejsce, zanim twoje wojsko zdążyło, nikogo nie zastaje i wraca do domu."
           },
           "turnBack": {
             "title": "Odwrót",
@@ -165,8 +165,8 @@
             "caption": "Kliknij armię na mapie, żeby zobaczyć, dokąd idzie, kiedy dotrze i na co wygląda, a potem ją zbadać albo zaatakować w polu."
           },
           "scouting-field-report": {
-            "alt": "Raport z bitwy w polu: garstka lekkiej kawalerii rozbiła w drodze kolumnę toporników z hetmanem.",
-            "caption": "Złapany w drodze, bez muru za plecami, atak z hetmanem traci wszystko w starciu z kilkoma jeźdźcami."
+            "alt": "Raport z bitwy w polu: wojsko wysłane na spotkanie atakuje maszerującą armię w drodze.",
+            "caption": "W polu nie ma muru ani obrony wioski: obie strony walczą wyłącznie siłą ataku."
           }
         }
       },

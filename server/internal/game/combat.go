@@ -28,6 +28,9 @@ type BattleInput struct {
 	CatapultTarget *BuildingID    `json:"catapultTarget,omitempty"`
 	Rng            func() float64 `json:"-"` // random catapult target (deterministic per command)
 	LossMode       BattleLossMode `json:"lossMode"`
+	// Field marks a meeting on the road rather than an attack on a village: both sides use their attack power,
+	// with no wall or village base defence.
+	Field bool `json:"field,omitempty"`
 }
 
 type BattleResult struct {
@@ -237,9 +240,10 @@ func scoutFight(scouts, defenders UnitCounts) (outcome string, losses, survivors
 	return "defenderWon", scouts, UnitCounts{}
 }
 
-// ResolveBattle fights an army against a village. Scouts are always handled as scouts, even in a mixed army: they
-// fight the defending scouts on their own, exactly as if they had been sent by themselves, and the rest of the army
-// fights as if they were not there. They are the only unit whose losses do not depend on the rest of the army.
+// ResolveBattle fights an army against a village, or another army in the field when in.Field is set. Scouts are
+// always handled as scouts, even in a mixed army: they fight the defending scouts on their own, exactly as if they
+// had been sent by themselves, and the rest of the army fights as if they were not there. They are the only unit
+// whose losses do not depend on the rest of the army.
 func ResolveBattle(in BattleInput) BattleResult {
 	if IsScoutMission(in.Attacker.Units) {
 		return resolveScout(in)
@@ -266,11 +270,16 @@ func resolveArmy(in BattleInput) BattleResult {
 	if ap.total > 0 {
 		shareInf, shareCav, shareArch = ap.infantry/ap.total, ap.cavalry/ap.total, ap.archer/ap.total
 	}
-	general, cavalry, archer := defensePowerOf(in.Defender.BattleSide)
-	weighted := general*shareInf + cavalry*shareCav + archer*shareArch
 	wall := in.Defender.Wall
-	villageBase := CombatBalance.VillageBaseDefense + CombatBalance.VillageDefensePerWall*float64(wall)
-	defenseEff := (weighted + villageBase) * math.Pow(CombatBalance.WallDefenseFactor, float64(wall))
+	var defenseEff float64
+	if in.Field {
+		defenseEff = attackPowerOf(in.Defender.BattleSide).total
+	} else {
+		general, cavalry, archer := defensePowerOf(in.Defender.BattleSide)
+		weighted := general*shareInf + cavalry*shareCav + archer*shareArch
+		villageBase := CombatBalance.VillageBaseDefense + CombatBalance.VillageDefensePerWall*float64(wall)
+		defenseEff = (weighted + villageBase) * math.Pow(CombatBalance.WallDefenseFactor, float64(wall))
+	}
 
 	reduced := 1.0
 	if in.LossMode == "reduced" {
